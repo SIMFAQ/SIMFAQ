@@ -1,4 +1,5 @@
 <!-- SIMFAQ V646: paginated full backup reads, fail-fast backup integrity, and paged album data. Based on V644. -->
+<!-- SIMFAQ V659: split exam participant and examiner assignment reads into bounded, shallow queries; prevent push-subscription flow from reactivating adzan. Based on V658. -->
 <!-- SIMFAQ V644: 500ms debounce for server-backed graduation/activity search; stale graduation search guard. Based on V643. -->
 <!-- SIMFAQ V643: selective Supabase projections, phase 1; based on V642. -->
 <!-- SIMFAQ PENILAIAN OPTIMASI V1: antrean penilaian tidak memuat foto; foto tetap dimuat saat hasil peserta dibuka dari notifikasi/nilai. Basis SIMFAQ_SLIDER_DASHBOARD_REVISI_40PCT. -->
@@ -1316,14 +1317,22 @@ async function v10ExamTab(tab){if(tab==='seleksi'&&!v10CanOpenSelection()){const
       const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');
       const ownInst=isOperator?await window.bkfOperatorInstitutionId():null;
       if(isOperator&&!ownInst)throw new Error('Lembaga akun Operator belum terhubung.');
-      let query=sb.from('exam_participants').select('id,name,nis,exam_number,status,created_at,exam_registration_id,source_participant_id,exam_registrations!inner(id,registration_number,exam_type,management_period_id,institution_id,wave,status,institutions:institution_id(name))')
-        .eq('exam_registrations.management_period_id',period.id).eq('exam_registrations.exam_type',type);
-      if(isOperator)query=query.eq('exam_registrations.institution_id',ownInst);
-      if(q)query=query.or(`name.ilike.%${q}%,nis.ilike.%${q}%,exam_number.ilike.%${q}%`);
-      let result=await query.order('name',{ascending:true}).order('id',{ascending:true}).range(st.page*50,st.page*50+50);
+      // Ambil registrasi lebih dahulu agar daftar peserta tidak memakai nested join
+      // berlapis yang sebelumnya memicu timeout PostgREST.
+      let registrationQuery=sb.from('exam_registrations').select('id,registration_number,exam_type,management_period_id,institution_id,wave,status,institutions:institution_id(name)')
+        .eq('management_period_id',period.id).eq('exam_type',type);
+      if(isOperator)registrationQuery=registrationQuery.eq('institution_id',ownInst);
+      const registrationResult=await registrationQuery.order('id',{ascending:true}).limit(2000);
+      if(registrationResult.error)throw registrationResult.error;
+      const registrations=registrationResult.data||[],registrationIds=registrations.map(r=>r.id).filter(Boolean);
+      if(!registrationIds.length){target.innerHTML='<div class="empty">Tidak ditemukan peserta pada jenis ujian ini.</div>';return}
+      let participantQuery=sb.from('exam_participants').select('id,name,nis,exam_number,status,created_at,exam_registration_id,source_participant_id')
+        .in('exam_registration_id',registrationIds);
+      if(q)participantQuery=participantQuery.or(`name.ilike.%${q}%,nis.ilike.%${q}%,exam_number.ilike.%${q}%`);
+      const result=await participantQuery.order('name',{ascending:true}).order('id',{ascending:true}).range(st.page*50,st.page*50+50);
       if(result.error)throw result.error;
-      const hasMore=(result.data||[]).length>50;
-      let rows=(result.data||[]).slice(0,50).map(p=>({...p,institution:p.exam_registrations?.institutions,registration_number:p.exam_registrations?.registration_number,exam_type:p.exam_registrations?.exam_type,wave:p.exam_registrations?.wave}));
+      const hasMore=(result.data||[]).length>50,registrationMap=new Map(registrations.map(r=>[String(r.id),r]));
+      let rows=(result.data||[]).slice(0,50).map(p=>{const reg=registrationMap.get(String(p.exam_registration_id))||{};return {...p,exam_registrations:reg,institution:reg.institutions,registration_number:reg.registration_number,exam_type:reg.exam_type,wave:reg.wave}});
       if(type==='TASHIH'&&rows.length){
         const regs=[...new Map(rows.map(p=>p.exam_registrations).filter(Boolean).map(r=>[r.id,r])).values()];
         const fetchAll=async(build)=>{const all=[];for(let from=0;;from+=1000){const r=await build().range(from,from+999);if(r.error)throw r.error;const chunk=r.data||[];all.push(...chunk);if(chunk.length<1000)break;}return all;};
@@ -4726,8 +4735,25 @@ async function fetchDashboardExamParticipantCount(type){
  if(isOperator){const own=await window.bkfOperatorInstitutionId();if(!own)throw new Error('Lembaga akun Operator belum terhubung.');institutionIds=[own];}
  else{const pid=state.profile?.id;if(!pid)throw new Error('Profil akun belum tersedia.');const roles=await sb.from('user_roles').select('organization_id').eq('user_id',pid).eq('status','ACTIVE').not('organization_id','is',null).limit(20);if(roles.error)throw roles.error;const orgIds=[...new Set((roles.data||[]).map(x=>x.organization_id).filter(Boolean))];if(!orgIds.length)throw new Error('Organisasi akun pengurus belum terhubung.');const inst=await sb.from('institutions').select('id').in('organization_id',orgIds);if(inst.error)throw inst.error;institutionIds=[...new Set((inst.data||[]).map(x=>x.id))];}
  if(!institutionIds.length)return 0;
- const q=await sb.from('exam_participants').select('id,exam_registrations!inner(id)',{count:'exact',head:true}).eq('exam_registrations.exam_type',type).neq('exam_registrations.status','DIBATALKAN').in('exam_registrations.institution_id',institutionIds).or('status.is.null,status.neq.BATAL');
- if(q.error)throw q.error;return Number(q.count||0);
+ // Pertahankan hitungan persis, tetapi hindari COUNT dengan nested join.
+ const registrationIds=[];
+ for(let i=0;i<institutionIds.length;i+=100){
+  const institutionBatch=institutionIds.slice(i,i+100);
+  for(let from=0;;from+=1000){
+   const r=await sb.from('exam_registrations').select('id').eq('exam_type',type).neq('status','DIBATALKAN').in('institution_id',institutionBatch).order('id',{ascending:true}).range(from,from+999);
+   if(r.error)throw r.error;
+   const rows=r.data||[];registrationIds.push(...rows.map(x=>x.id).filter(Boolean));
+   if(rows.length<1000)break;
+  }
+ }
+ let total=0;
+ for(let i=0;i<registrationIds.length;i+=200){
+  const q=await sb.from('exam_participants').select('id',{count:'exact',head:true})
+    .in('exam_registration_id',registrationIds.slice(i,i+200)).or('status.is.null,status.neq.BATAL');
+  if(q.error)throw q.error;
+  total+=Number(q.count||0);
+ }
+ return total;
 }
 async function fetchDashboardGraduationCount(){
  const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');let q=sb.from('graduation_participants').select('id,graduation_registrations!inner(institution_id)',{count:'exact',head:true});
@@ -5893,66 +5919,71 @@ window.bkfIsFinishedScore=isFinishedScore;
 async function loadPengujianRows(examType,wave=null){
  const type=normType(examType),selectedWave=Number(wave)===2?2:1;
  const uid=state.profile?.id||state.user?.id||'00000000-0000-0000-0000-000000000000';
-
- // Mulai dari assignment penguji, tetapi database langsung menyaring
- // session berdasarkan exam_type + wave. Data di luar pilihan pengguna
- // tidak dibawa ke browser untuk diproses kemudian.
- const aq=await sb.from('examiner_assignments').select(
-   'exam_session_id,exam_material_id,examiner_user_id,status,'+
-   'exam_sessions!inner(id,participant_id,exam_registration_id,status,'+
-   'exam_registrations!inner(id,exam_type,institution_id,wave),' +
-   'exam_participants:participant_id(id,name,nis,exam_number,status))'
- ).eq('status','ACTIVE').eq('examiner_user_id',uid)
-  .eq('exam_sessions.exam_registrations.exam_type',type)
-  .eq('exam_sessions.exam_registrations.wave',selectedWave);
+ const fetchBatched=async(ids,build,batchSize=200)=>{
+   const all=[];
+   for(let i=0;i<ids.length;i+=batchSize){
+     const r=await build(ids.slice(i,i+batchSize));
+     if(r.error)throw r.error;
+     all.push(...(r.data||[]));
+   }
+   return all;
+ };
+ // Hindari satu PostgREST join bertingkat assignment -> session -> registration -> participant.
+ const aq=await sb.from('examiner_assignments').select('exam_session_id,exam_material_id,examiner_user_id,status')
+   .eq('status','ACTIVE').eq('examiner_user_id',uid).limit(5000);
  if(aq.error)throw aq.error;
  const assignedRows=aq.data||[];
  if(!assignedRows.length)return [];
-
  const sessionIds=[...new Set(assignedRows.map(x=>x.exam_session_id).filter(Boolean))];
  const mids=[...new Set(assignedRows.map(x=>x.exam_material_id).filter(Boolean))];
- const [mq,scoreQ,resultQ]=await Promise.all([
+ const sessions=await fetchBatched(sessionIds,ids=>sb.from('exam_sessions').select('id,participant_id,exam_registration_id,status').in('id',ids));
+ const sessionMap=new Map(sessions.map(x=>[String(x.id),x]));
+ const regIds=[...new Set(sessions.map(x=>x.exam_registration_id).filter(Boolean))];
+ const registrations=await fetchBatched(regIds,ids=>sb.from('exam_registrations').select('id,exam_type,institution_id,wave').in('id',ids));
+ const regMap=new Map(registrations.map(x=>[String(x.id),x]));
+ const validSessions=sessions.filter(x=>{const r=regMap.get(String(x.exam_registration_id));return r&&normType(r.exam_type)===type&&Number(r.wave||1)===selectedWave;});
+ if(!validSessions.length)return [];
+ const participantIds=[...new Set(validSessions.map(x=>x.participant_id).filter(Boolean))];
+ const participants=await fetchBatched(participantIds,ids=>sb.from('exam_participants').select('id,name,nis,exam_number,status').in('id',ids));
+ const participantMap=new Map(participants.map(x=>[String(x.id),x]));
+ const validSessionIds=validSessions.map(x=>x.id);
+ const [mq,scoreRows,resultRows]=await Promise.all([
    mids.length?sb.from('exam_materials').select('id,name,code,sequence').in('id',mids).eq('status','ACTIVE').order('sequence'):{data:[],error:null},
-   sessionIds.length?sb.from('exam_scores').select('exam_session_id,exam_material_id,score,status').in('exam_session_id',sessionIds):{data:[],error:null},
-   sessionIds.length?sb.from('exam_results').select('exam_session_id,status,total_score,average_score,finalized_at,locked_at').in('exam_session_id',sessionIds):{data:[],error:null}
+   fetchBatched(validSessionIds,ids=>sb.from('exam_scores').select('exam_session_id,exam_material_id,score,status').in('exam_session_id',ids)),
+   fetchBatched(validSessionIds,ids=>sb.from('exam_results').select('exam_session_id,status,total_score,average_score,finalized_at,locked_at').in('exam_session_id',ids))
  ]);
- if(mq.error)throw mq.error;if(scoreQ.error)throw scoreQ.error;if(resultQ.error)throw resultQ.error;
-
- const matMap=new Map((mq.data||[]).map(m=>[m.id,m]));
- const scoreMap=new Map((scoreQ.data||[]).map(x=>[x.exam_session_id+'|'+x.exam_material_id,x]));
- const resultMap=new Map((resultQ.data||[]).map(x=>[x.exam_session_id,x]));
+ if(mq.error)throw mq.error;
+ const matMap=new Map((mq.data||[]).map(m=>[String(m.id),m]));
+ const scoreMap=new Map(scoreRows.map(x=>[String(x.exam_session_id)+'|'+String(x.exam_material_id),x]));
+ const resultMap=new Map(resultRows.map(x=>[String(x.exam_session_id),x]));
+ const sessionMapValid=new Map(validSessions.map(x=>[String(x.id),x]));
  const grouped=new Map();
  for(const a of assignedRows){
-   const sess=a.exam_sessions||{},p=sess.exam_participants||{},reg=sess.exam_registrations||{},mat=matMap.get(a.exam_material_id);
-   if(!sess.id||!p.id||!reg.id||!mat)continue;
-   if(!grouped.has(sess.id))grouped.set(sess.id,{p,r:reg,sess,materials:[],result:resultMap.get(sess.id)||null});
-   const g=grouped.get(sess.id);
-   if(!g.materials.some(m=>m.id===mat.id))g.materials.push(mat);
+   const sess=sessionMapValid.get(String(a.exam_session_id));
+   if(!sess)continue;
+   const p=participantMap.get(String(sess.participant_id)),reg=regMap.get(String(sess.exam_registration_id)),mat=matMap.get(String(a.exam_material_id));
+   if(!sess.id||!p||!reg||!mat)continue;
+   if(!grouped.has(String(sess.id)))grouped.set(String(sess.id),{p,r:reg,sess,materials:[],result:resultMap.get(String(sess.id))||null});
+   const g=grouped.get(String(sess.id));
+   if(!g.materials.some(m=>String(m.id)===String(mat.id)))g.materials.push(mat);
  }
  const rows=[...grouped.values()].filter(x=>x.materials.length);
  if(type==='TASHIH')rows.forEach(x=>{x.materials=orderTashihMaterials(x.materials,type)});
  if(!rows.length)return [];
-
  const instIds=[...new Set(rows.map(x=>x.r.institution_id).filter(Boolean))];
- // Daftar antrean penilaian hanya memuat identitas ringkas dan status.
- // Foto peserta sengaja tidak diminta di sini; foto diambil satu kali saat
- // halaman hasil/nilai peserta dibuka melalui bkfShowExamResultForm().
- const instQ=instIds.length
-   ?await sb.from('institutions').select('id,name').in('id',instIds)
-   :{data:[],error:null};
+ const instQ=instIds.length?await sb.from('institutions').select('id,name').in('id',instIds):{data:[],error:null};
  if(instQ.error)throw instQ.error;
- const instMap=new Map((instQ.data||[]).map(x=>[x.id,x.name]));
+ const instMap=new Map((instQ.data||[]).map(x=>[String(x.id),x.name]));
  return rows.map(x=>{
-   const scoreRows=x.materials.map(m=>scoreMap.get(x.sess.id+'|'+m.id)).filter(Boolean);
-   const scores=scoreRows.map(v=>Number(v.score)).filter(Number.isFinite);
-   const result=x.result||{};
-   const scoredCount=scoreRows.length;
+   const scoreRowsForSession=x.materials.map(m=>scoreMap.get(String(x.sess.id)+'|'+String(m.id))).filter(Boolean);
+   const scores=scoreRowsForSession.map(v=>Number(v.score)).filter(Number.isFinite);
+   const result=x.result||{},scoredCount=scoreRowsForSession.length;
    const completeScore=scoredCount===x.materials.length&&x.materials.length>0;
    const total=result.total_score!=null?Number(result.total_score):(completeScore&&scores.length?scores.reduce((a,b)=>a+b,0):null);
    const average=result.average_score!=null?Number(result.average_score):(completeScore&&scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null);
-   const finishedCount=x.materials.filter(m=>window.bkfIsFinishedScore(scoreMap.get(x.sess.id+'|'+m.id)?.status)).length;
-   const assignedMaterialScores=x.materials.map(m=>{const sc=scoreMap.get(x.sess.id+'|'+m.id);return{id:m.id,name:m.name,code:m.code,score:sc?.score??null,status:sc?.status||'BELUM_DINILAI'}});
-   return {...x,institution_name:instMap.get(x.r.institution_id)||'-',hasAnyScore:scoredCount>0,completeScore,total_score:completeScore?total:null,average_score:completeScore?average:null,scored_count:scoredCount,finished_count:finishedCount,assignedMaterialScores};
+   const finishedCount=x.materials.filter(m=>window.bkfIsFinishedScore(scoreMap.get(String(x.sess.id)+'|'+String(m.id))?.status)).length;
+   const assignedMaterialScores=x.materials.map(m=>{const sc=scoreMap.get(String(x.sess.id)+'|'+String(m.id));return{id:m.id,name:m.name,code:m.code,score:sc?.score??null,status:sc?.status||'BELUM_DINILAI'}});
+   return {...x,institution_name:instMap.get(String(x.r.institution_id))||'-',hasAnyScore:scoredCount>0,completeScore,total_score:completeScore?total:null,average_score:completeScore?average:null,scored_count:scoredCount,finished_count:finishedCount,assignedMaterialScores};
  }).sort((a,b)=>String(a.p.exam_number||'').localeCompare(String(b.p.exam_number||''),undefined,{numeric:true})||String(a.p.name||'').localeCompare(String(b.p.name||'')));
 }
 
@@ -6903,7 +6934,7 @@ window.showMemoryAlbum=async function(eventId=''){
   function isInstalledPwa(){try{return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}catch(_){return false}}
   function registerSW(){if(!("serviceWorker" in navigator))return Promise.reject(new Error("Browser tidak mendukung Service Worker."));if(!swPromise){swPromise=(window.bkfPwaRegistration||navigator.serviceWorker.register(new URL("./sw.js",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname,updateViaCache:"none"})).then(function(reg){try{reg.update().catch(function(){})}catch(_){}return reg}).catch(function(e){swPromise=null;throw e})}return swPromise}
   function subJson(sub){var j=sub.toJSON();return {endpoint:j.endpoint,p256dh:j.keys&&j.keys.p256dh,auth:j.keys&&j.keys.auth}}
-  async function saveSub(sub){var uid=currentUserId();if(!uid)throw new Error("Profil akun belum siap.");var x=subJson(sub);if(!x.endpoint||!x.p256dh||!x.auth)throw new Error("Data subscription perangkat tidak lengkap.");var q=await sb.from("push_subscriptions").upsert({user_id:uid,endpoint:x.endpoint,p256dh:x.p256dh,auth:x.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()},{onConflict:"user_id,endpoint"});if(q.error)throw q.error;try{if(typeof window.bkfAdzanEnsureActive==='function')await window.bkfAdzanEnsureActive()}catch(adzanError){console.warn('[BKF ADZAN ACTIVATION]',adzanError)}return x}
+  async function saveSub(sub){var uid=currentUserId();if(!uid)throw new Error("Profil akun belum siap.");var x=subJson(sub);if(!x.endpoint||!x.p256dh||!x.auth)throw new Error("Data subscription perangkat tidak lengkap.");var q=await sb.from("push_subscriptions").upsert({user_id:uid,endpoint:x.endpoint,p256dh:x.p256dh,auth:x.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()},{onConflict:"user_id,endpoint"});if(q.error)throw q.error;return x}
   async function subscribe(){if(!currentUserId())throw new Error("Profil akun belum tersedia.");if(!supported())throw new Error("Browser/perangkat ini belum mendukung notifikasi push.");var p=Notification.permission;if(p==="denied")throw new Error("Izin notifikasi diblokir. Aktifkan melalui pengaturan browser/perangkat.");if(p==="default")p=await Notification.requestPermission();if(p!=="granted")throw new Error("Izin notifikasi belum diberikan.");var reg=await registerSW();var sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8Array(VAPID_PUBLIC_KEY)});await saveSub(sub);return sub}
   function getReminder(){try{return JSON.parse(localStorage.getItem(REMIND_KEY)||"null")}catch(_){return null}}
   function setReminder(status){try{localStorage.setItem(REMIND_KEY,JSON.stringify({status:status,at:Date.now()}))}catch(_){}}
@@ -8652,7 +8683,7 @@ select:focus,textarea:focus{
   async function ensureAudioAssets(){return getAudioUrls()}
   function ensurePrayerAudioElement(){let audio=document.getElementById('bkfAdzanAudio');if(!audio){audio=document.createElement('audio');audio.id='bkfAdzanAudio';audio.preload='auto';audio.setAttribute('playsinline','');audio.setAttribute('aria-hidden','true');audio.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:-10px';document.body.appendChild(audio)}else if(!document.body.contains(audio)){document.body.appendChild(audio)}return audio}
   async function playPrayerAudio(key,allowHidden){const urls=getAudioUrls();const url=urls[key];const audio=ensurePrayerAudioElement();if(!url||!audio){status('Pemutar suara belum siap. Coba buka kembali SIMFAQ.',true);return false}if(document.hidden&&!allowHidden)return false;try{audio.pause();audio.src=url;audio.preload='auto';audio.load();audio.currentTime=0;await audio.play();return true}catch(error){console.warn('[BKF ADZAN AUDIO PLAY]',error);status('Suara adzan belum dapat diputar otomatis. Buka SIMFAQ dan tekan Uji suara adzan satu kali, lalu coba kembali.',true);return false}}
-  function checkPrayerAudio(){if(document.hidden||!settings?.schedule||notifyPermission()!=='granted')return;const now=new Date();const zone=settings.timezone||localTimezone();let parts;try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now)}catch(error){console.warn('[BKF ADZAN TIMEZONE]',error);return}const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const current=v.hour+':'+v.minute;const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);const date=dateParts.filter(x=>['year','month','day'].includes(x.type)).map(x=>x.value).join('-');const offsets=settings.prayer_adjustments||DEFAULT_OFFSETS;for(const [key] of PRAYERS){if(settings.prayer_enabled?.[key]===false)continue;const raw=String(settings.schedule[key]||'').match(/\b([01]\d|2[0-3]):[0-5]\d\b/);if(!raw)continue;const [h,m]=raw[0].split(':').map(Number);const total=(h*60+m+(Number(offsets[key])||0)+1440)%1440;const at=String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');const stamp=date+'-'+key;if(current===at&&lastPlayedPrayer!==stamp){lastPlayedPrayer=stamp;playPrayerAudio(key,false);break}}}
+  function checkPrayerAudio(){if(document.hidden||settings?.enabled!==true||!settings?.schedule||notifyPermission()!=='granted')return;const now=new Date();const zone=settings.timezone||localTimezone();let parts;try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now)}catch(error){console.warn('[BKF ADZAN TIMEZONE]',error);return}const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const current=v.hour+':'+v.minute;const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);const date=dateParts.filter(x=>['year','month','day'].includes(x.type)).map(x=>x.value).join('-');const offsets=settings.prayer_adjustments||DEFAULT_OFFSETS;for(const [key] of PRAYERS){if(settings.prayer_enabled?.[key]===false)continue;const raw=String(settings.schedule[key]||'').match(/\b([01]\d|2[0-3]):[0-5]\d\b/);if(!raw)continue;const [h,m]=raw[0].split(':').map(Number);const total=(h*60+m+(Number(offsets[key])||0)+1440)%1440;const at=String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');const stamp=date+'-'+key;if(current===at&&lastPlayedPrayer!==stamp){lastPlayedPrayer=stamp;playPrayerAudio(key,false);break}}}
   function startPrayerAudioWatcher(){ensurePrayerAudioElement();if(!prayerAudioTimer){prayerAudioTimer=setInterval(checkPrayerAudio,5000);document.addEventListener('visibilitychange',checkPrayerAudio);window.addEventListener('focus',checkPrayerAudio)}checkPrayerAudio()}
   const localTimezone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jakarta'}catch(_){return 'Asia/Jakarta'}};
   const notifyPermission=()=>('Notification' in window?Notification.permission:'unsupported');
@@ -8668,12 +8699,12 @@ select:focus,textarea:focus{
     const granted=notifyPermission()==='granted';
     const scheduleArea=document.getElementById('bkfAdzanSchedule');if(scheduleArea)scheduleArea.innerHTML=hasLocation?scheduleHtml():'<div class="bkf-adzan-alert">Lokasi belum tersedia. Izinkan akses lokasi perangkat atau pilih daerah secara manual.</div>';
     const loc=document.getElementById('bkfAdzanCurrentLocation');if(loc)loc.textContent=hasLocation?(settings.location_label||'Lokasi perangkat'):'Lokasi belum ditentukan';
-    const statusText=!granted?'Notifikasi SIMFAQ belum aktif':!hasLocation?'Menentukan lokasi…':'Pengingat Sholat aktif';status(statusText,!granted||!hasLocation);
+    const statusText=settings?.enabled!==true?'Pengingat Sholat dinonaktifkan':!granted?'Notifikasi SIMFAQ belum aktif':!hasLocation?'Menentukan lokasi…':'Pengingat Sholat aktif';status(statusText,!granted||!hasLocation);
     const controls=document.getElementById('bkfAdzanPrayerSettings');if(controls)controls.innerHTML=settingsHtml();
     const manual=document.getElementById('bkfAdzanManualLocation');if(manual)manual.hidden=true;
   }
   function close(){const el=document.getElementById('bkfAdzanReminder');if(el)el.remove()}
-  async function load(){const r=await invoke({action:'get'});settings=r.settings||{enabled:true,timezone:localTimezone(),prayer_enabled:DEFAULT_ENABLED,prayer_adjustments:DEFAULT_OFFSETS};render();}
+  async function load(){const r=await invoke({action:'get'});settings=r.settings||{enabled:false,timezone:localTimezone(),prayer_enabled:DEFAULT_ENABLED,prayer_adjustments:DEFAULT_OFFSETS};render();}
   function ensureModal(){if(document.getElementById('bkfAdzanReminder'))return;const el=document.createElement('div');el.id='bkfAdzanReminder';el.className='bkf-adzan-backdrop';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Pengingat Sholat');el.innerHTML='<section class="bkf-adzan-panel"><header class="bkf-adzan-head"><div><div class="bkf-adzan-head-title">🕌 Pengingat Sholat</div><div class="bkf-adzan-head-sub">Jadwal sholat otomatis mengikuti lokasi perangkat</div></div><button type="button" class="bkf-adzan-close" id="bkfAdzanClose">Tutup ✕</button></header><div class="bkf-adzan-body"><section class="bkf-adzan-section"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Status</h3><span id="bkfAdzanStatus" class="bkf-adzan-status wait">Memuat…</span></div><p class="bkf-adzan-muted" style="margin:7px 0 0">Pengingat mengikuti aktivasi notifikasi SIMFAQ.</p></section><section class="bkf-adzan-section"><h3>Lokasi</h3><div class="bkf-adzan-muted" id="bkfAdzanCurrentLocation" style="margin-bottom:9px">Mendeteksi lokasi perangkat…</div><button type="button" class="bkf-adzan-action" id="bkfAdzanChangeLocation">Ubah lokasi</button><div id="bkfAdzanManualLocation" hidden style="margin-top:10px"><div class="bkf-adzan-field"><label for="bkfAdzanSearch">Cari kota atau kecamatan</label><input id="bkfAdzanSearch" type="search" placeholder="Contoh: Ungaran, Semarang" autocomplete="off"></div><div class="bkf-adzan-actions"><button type="button" class="bkf-adzan-action" id="bkfAdzanSearchBtn">Cari daerah</button><button type="button" class="bkf-adzan-action" id="bkfAdzanGpsBtn">Gunakan GPS</button></div><div id="bkfAdzanSearchResults"></div><button type="button" class="bkf-adzan-action primary" id="bkfAdzanSaveLocation" style="margin-top:8px" disabled>Simpan lokasi</button></div></section><section class="bkf-adzan-section"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">Jadwal Sholat Hari Ini</h3><button type="button" class="bkf-adzan-action" id="bkfAdzanRefresh">Perbarui</button></div><div id="bkfAdzanSchedule" style="margin-top:8px"></div><div class="bkf-adzan-muted" style="margin-top:8px">Jadwal dihitung otomatis berdasarkan lokasi dan zona waktu perangkat.</div><div class="bkf-adzan-actions"><button type="button" class="bkf-adzan-action" id="bkfAdzanTestAudio">Uji suara adzan</button><span class="bkf-adzan-muted">Suara otomatis diputar saat aplikasi terbuka.</span></div></section><section class="bkf-adzan-section"><h3>Pengaturan Pengingat</h3><div class="bkf-adzan-muted" style="margin-bottom:6px">Pilih waktu sholat yang ingin diingatkan. Penyesuaian waktu bersifat opsional.</div><div id="bkfAdzanPrayerSettings"></div><div class="bkf-adzan-actions"><button type="button" class="bkf-adzan-action primary" id="bkfAdzanSaveSettings">Simpan pengaturan</button></div></section><div class="bkf-adzan-muted" style="text-align:center;padding:4px 0 8px">SIMFAQ · BK FUSPAQ NU · Daneva.Studio</div></div></section>';
     document.body.appendChild(el);el.querySelector('#bkfAdzanClose').addEventListener('click',close);el.addEventListener('click',e=>{if(e.target===el)close()});document.addEventListener('keydown',function escKey(e){if(e.key==='Escape'&&document.getElementById('bkfAdzanReminder')){close();document.removeEventListener('keydown',escKey)}});
     el.querySelector('#bkfAdzanChangeLocation').addEventListener('click',()=>{const box=el.querySelector('#bkfAdzanManualLocation');box.hidden=!box.hidden});el.querySelector('#bkfAdzanSearchBtn').addEventListener('click',searchLocation);el.querySelector('#bkfAdzanSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchLocation()}});el.querySelector('#bkfAdzanGpsBtn').addEventListener('click',()=>detectAndSaveGps(false));el.querySelector('#bkfAdzanSaveLocation').addEventListener('click',saveManualLocation);el.querySelector('#bkfAdzanRefresh').addEventListener('click',refreshSchedule);el.querySelector('#bkfAdzanSaveSettings').addEventListener('click',()=>saveSettings());el.querySelector('#bkfAdzanTestAudio').addEventListener('click',()=>{playPrayerAudio('Dhuhr',true)});ensurePrayerAudioElement();
