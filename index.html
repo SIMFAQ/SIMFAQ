@@ -4768,12 +4768,10 @@ async function fetchDashboardExamParticipants(type){
  }
  return participants.map(p=>{const r=regMap.get(p.exam_registration_id)||{};return {...p,exam_type:r.exam_type,registration_number:r.registration_number||'',institution_name:instMap.get(r.institution_id)||'-',wave:r.wave||null}}).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'id'));
 }
-async function fetchDashboardExamParticipantCount(type){
- const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');let institutionIds=[];
- if(isOperator){const own=await window.bkfOperatorInstitutionId();if(!own)throw new Error('Lembaga akun Operator belum terhubung.');institutionIds=[own];}
- else{const pid=state.profile?.id;if(!pid)throw new Error('Profil akun belum tersedia.');const roles=await sb.from('user_roles').select('organization_id').eq('user_id',pid).eq('status','ACTIVE').not('organization_id','is',null).limit(20);if(roles.error)throw roles.error;const orgIds=[...new Set((roles.data||[]).map(x=>x.organization_id).filter(Boolean))];if(!orgIds.length)throw new Error('Organisasi akun pengurus belum terhubung.');const inst=await sb.from('institutions').select('id').in('organization_id',orgIds);if(inst.error)throw inst.error;institutionIds=[...new Set((inst.data||[]).map(x=>x.id))];}
+async function fetchDashboardExamParticipantCount(type,institutionIds){
+ institutionIds=[...new Set((institutionIds||[]).filter(Boolean))];
  if(!institutionIds.length)return 0;
- // Pertahankan hitungan persis, tetapi hindari COUNT dengan nested join.
+ // Daftar lembaga disiapkan sekali oleh dashboard dan dipakai bersama untuk PRA TASHIH serta TASHIH.
  const registrationIds=[];
  for(let i=0;i<institutionIds.length;i+=100){
   const institutionBatch=institutionIds.slice(i,i+100);
@@ -4793,19 +4791,25 @@ async function fetchDashboardExamParticipantCount(type){
  }
  return total;
 }
-async function fetchDashboardGraduationCount(){
- const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');let q=sb.from('graduation_participants').select('id,graduation_registrations!inner(institution_id)',{count:'exact',head:true});
- if(isOperator){const own=await window.bkfOperatorInstitutionId();if(!own)throw new Error('Lembaga akun Operator belum terhubung.');q=q.eq('graduation_registrations.institution_id',own);}
- const r=await q;if(r.error)throw r.error;return Number(r.count||0);
+async function fetchDashboardGraduationCount(operatorInstitutionId){
+ const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');
+ if(!isOperator){const r=await sb.from('graduation_participants').select('id',{count:'exact',head:true});if(r.error)throw r.error;return Number(r.count||0)}
+ const own=operatorInstitutionId||await window.bkfOperatorInstitutionId();if(!own)throw new Error('Lembaga akun Operator belum terhubung.');
+ const regs=await sb.from('graduation_registrations').select('id').eq('institution_id',own);
+ if(regs.error)throw regs.error;const ids=(regs.data||[]).map(x=>x.id).filter(Boolean);if(!ids.length)return 0;
+ let total=0;for(let i=0;i<ids.length;i+=200){const q=await sb.from('graduation_participants').select('id',{count:'exact',head:true}).in('registration_id',ids.slice(i,i+200)).neq('status','BATAL');if(q.error)throw q.error;total+=Number(q.count||0)}return total;
 }
 async function loadDashboardExamCards(){
  const host=document.getElementById('dashboardExamParticipantCards');if(!host)return;host.innerHTML='';
  try{
-  // Beranda hanya meminta agregat COUNT. Rincian peserta baru diambil saat card dibuka.
+  // Resolve scope satu kali; dua kartu ujian memakai daftar lembaga yang sama.
+  const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');let institutionIds=[],operatorInstitutionId=null;
+  if(isOperator){operatorInstitutionId=await window.bkfOperatorInstitutionId();if(!operatorInstitutionId)throw new Error('Lembaga akun Operator belum terhubung.');institutionIds=[operatorInstitutionId]}
+  else{const pid=state.profile?.id;if(!pid)throw new Error('Profil akun belum tersedia.');const roles=await sb.from('user_roles').select('organization_id').eq('user_id',pid).eq('status','ACTIVE').not('organization_id','is',null).limit(20);if(roles.error)throw roles.error;const orgIds=[...new Set((roles.data||[]).map(x=>x.organization_id).filter(Boolean))];if(!orgIds.length)throw new Error('Organisasi akun pengurus belum terhubung.');const inst=await sb.from('institutions').select('id').in('organization_id',orgIds);if(inst.error)throw inst.error;institutionIds=[...new Set((inst.data||[]).map(x=>x.id).filter(Boolean))]}
   const [praCount,tashihCount,graduationCount]=await Promise.all([
-   fetchDashboardExamParticipantCount('PRA_TASHIH'),
-   fetchDashboardExamParticipantCount('TASHIH'),
-   fetchDashboardGraduationCount()
+   fetchDashboardExamParticipantCount('PRA_TASHIH',institutionIds),
+   fetchDashboardExamParticipantCount('TASHIH',institutionIds),
+   fetchDashboardGraduationCount(operatorInstitutionId)
   ]);
   const cards=[];
   if(praCount>0)cards.push({key:'exam_pra_tashih',title:'PRA TASHIH',count:praCount,help:'Seluruh peserta terdaftar',color:'linear-gradient(135deg,#175b3a,#25865a)'});
