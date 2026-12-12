@@ -42,7 +42,7 @@
 
 <html><head>
 <!-- BK-FUSPAQ-NU V593: selaraskan validasi dan hitung otomatis nilai komponen pada dua form koreksi nilai; baseline V592; tanpa perubahan database. -->
-<!-- BK-FUSPAQ-NU-V430: targeted registration save-state fix based on V429; no schema changes. --><!-- BK-FUSPAQ-NU V456: fokus keyboard berurutan pada form Penilaian dan Pendaftaran Ujian; baseline V455; hanya dua alur ini yang diubah. --><meta content="V569 - form hasil ujian terpadu untuk klik notifikasi; basis V568" name="bkf-version"/><meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport"/><meta name="theme-color" content="#176b3a"><meta name="application-name" content="SIMFAQ - BK FUSPAQ NU"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" href="./icons/icon-512.png"><link rel="apple-touch-icon" href="./icons/icon-512.png"><title>SIMFAQ V661</title><style>
+<!-- BK-FUSPAQ-NU-V430: targeted registration save-state fix based on V429; no schema changes. --><!-- BK-FUSPAQ-NU V456: fokus keyboard berurutan pada form Penilaian dan Pendaftaran Ujian; baseline V455; hanya dua alur ini yang diubah. --><meta content="V569 - form hasil ujian terpadu untuk klik notifikasi; basis V568" name="bkf-version"/><meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport"/><meta name="theme-color" content="#176b3a"><meta name="application-name" content="SIMFAQ - BK FUSPAQ NU"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" href="./icons/icon-512.png"><link rel="apple-touch-icon" href="./icons/icon-512.png"><title>SIMFAQ V666 - Tema Hijau Dipulihkan</title><style>
 :root{--green:#176b3a;--green2:#14532d;--gold:#b78a24;--bg:#f5f8f6;--card:#ffffff;--line:#dce7df;--muted:#64756b;--text:#18231d;--ok:#21834c;--danger:#c2413b;--warn:#a87912;--radius:16px;--shadow:0 6px 22px rgba(25,55,38,.07);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bkf-primary:#176b3a;--bkf-primary-dark:#14532d;--bkf-primary-soft:#eaf2ec;--bkf-accent:#b78a24;--bkf-surface:#ffffff;--bkf-page:#f5f8f6;--bkf-border:#dce7df;--bkf-text:#18231d;--bkf-muted:#64756b;--bkf-info:#2563eb;--bkf-success:#21834c;--bkf-warning:#d69e20;--bkf-danger:#c2413b;--bkf-shadow-soft:0 4px 14px rgba(20,83,45,.07);}*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text)}button,input,select,textarea{font:inherit}a{color:inherit}
 
 body{min-height:100vh}.shell{min-height:100vh;padding-top:76px;padding-bottom:20px}
@@ -321,40 +321,7 @@ html[data-bkf-theme-mode="light"] .secondary{color:var(--bkf-theme-accent-dark)!
 @media(max-width:420px){.bkf-theme-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
-<style id="simfaq-modern-colorful-design-v661">
-/* V661: penyegaran visual di atas baseline V660; fungsi dan alur aplikasi dipertahankan. */
-:root{
- --green:#245b46;--green2:#174633;--gold:#d6a62d;--bg:#f7f6fb;--card:#fff;
- --line:#e9e5ef;--muted:#777286;--text:#282536;--ok:#16865a;--danger:#c74355;
- --warn:#b87913;--radius:18px;--shadow:0 5px 18px rgba(48,34,72,.075);
- --bkf-primary:#6f35a5;--bkf-primary-dark:#512779;--bkf-primary-soft:#f1e9f8;
- --bkf-accent:#d6a62d;--bkf-surface:#fff;--bkf-page:#f7f6fb;
- --bkf-border:#e9e5ef;--bkf-text:#282536;--bkf-muted:#777286;
- --bkf-shadow-soft:0 5px 18px rgba(48,34,72,.075);
- font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-}
-html,body{background:#f7f6fb;color:#282536}
-body{font-size:15px;line-height:1.48;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4,.module-title,.page-title{letter-spacing:-.025em;line-height:1.2}
-h1{font-size:clamp(22px,5vw,29px)}h2{font-size:clamp(19px,4.2vw,24px)}
-h3{font-size:clamp(16px,3.6vw,19px)}
-.top{background:linear-gradient(112deg,#642b91 0%,#803db0 58%,#a13b9a 100%);box-shadow:0 3px 16px rgba(75,35,105,.2)}
-.content{padding:16px}
-.card{border:1px solid #eee9f3;border-radius:19px;box-shadow:0 5px 18px rgba(48,34,72,.065);padding:17px}
-.hero{background:linear-gradient(125deg,#642b91 0%,#803db0 62%,#a13b9a 100%);border:0;box-shadow:0 8px 20px rgba(93,43,133,.18)}
-.metric{font-size:clamp(27px,6vw,34px);font-weight:850;letter-spacing:-.035em;line-height:1.1}
-.muted{color:#777286}.small{font-size:12.5px}
-.btn{min-height:43px;border-radius:13px;font-weight:750;letter-spacing:.005em;transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
-.btn:active{transform:translateY(1px)}
-.btn.primary,.btn.gold{background:linear-gradient(135deg,#f3ce55 0%,#d9a52b 100%)!important;color:#3d2b08!important;border:1px solid #c89520!important;box-shadow:0 3px 8px rgba(185,135,25,.18)}
-.btn.secondary{background:linear-gradient(135deg,#245b46 0%,#174633 100%)!important;color:#fff!important;border:1px solid #b7d0c1!important;box-shadow:0 3px 8px rgba(23,70,51,.13)}
-.field input,.field select,.field textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea{border-color:#e4deeb;border-radius:13px}
-.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{outline:2px solid rgba(126,61,176,.16);border-color:#8b55b3}
-.status{border-radius:999px;font-weight:750}
-.status.ok{background:#e5f6ed;color:#147449}.status.lock{background:#fff4d9;color:#8b6411}.status.bad{background:#fde9ed;color:#a92e45}
-@media(max-width:600px){.content{padding:13px 12px}.card{padding:15px;border-radius:17px;margin-bottom:11px}.metric{font-size:29px}.muted{font-size:13px}.btn{min-height:42px;padding:9px 13px}}
-@media(prefers-reduced-motion:reduce){.btn{transition:none}}
-</style>
+
 
 </head><body><div id="app"></div><!-- V238: Loader aturan ujian memuat rincian rule sekali, bukan query detail per tahap. -->
 <script id="bk-supabase-loader">
@@ -5971,10 +5938,22 @@ async function loadPengujianRows(examType,wave=null){
    return all;
  };
  // Hindari satu PostgREST join bertingkat assignment -> session -> registration -> participant.
- const aq=await sb.from('examiner_assignments').select('exam_session_id,exam_material_id,examiner_user_id,status')
-   .eq('status','ACTIVE').eq('examiner_user_id',uid).limit(5000);
- if(aq.error)throw aq.error;
- const assignedRows=aq.data||[];
+ // Ambil seluruh penugasan dengan pagination stabil. Satu respons dibatasi
+ // 500 baris agar tidak terpotong oleh batas maksimum respons PostgREST.
+ // ID dipakai sebagai urutan unik supaya halaman tidak tumpang tindih/terlewat.
+ const assignmentPageSize=500;
+ const assignedRows=[];
+ for(let offset=0;;offset+=assignmentPageSize){
+   const aq=await sb.from('examiner_assignments')
+     .select('id,exam_session_id,exam_material_id,examiner_user_id,status')
+     .eq('status','ACTIVE').eq('examiner_user_id',uid)
+     .order('id',{ascending:true})
+     .range(offset,offset+assignmentPageSize-1);
+   if(aq.error)throw aq.error;
+   const page=aq.data||[];
+   assignedRows.push(...page);
+   if(page.length<assignmentPageSize)break;
+ }
  if(!assignedRows.length)return [];
  const sessionIds=[...new Set(assignedRows.map(x=>x.exam_session_id).filter(Boolean))];
  const mids=[...new Set(assignedRows.map(x=>x.exam_material_id).filter(Boolean))];
@@ -5984,18 +5963,27 @@ async function loadPengujianRows(examType,wave=null){
  const registrations=await fetchBatched(regIds,ids=>sb.from('exam_registrations').select('id,exam_type,institution_id,wave').in('id',ids));
  const regMap=new Map(registrations.map(x=>[String(x.id),x]));
  const validSessions=sessions.filter(x=>{const r=regMap.get(String(x.exam_registration_id));return r&&normType(r.exam_type)===type&&Number(r.wave||1)===selectedWave;});
- if(!validSessions.length)return [];
  const participantIds=[...new Set(validSessions.map(x=>x.participant_id).filter(Boolean))];
  const participants=await fetchBatched(participantIds,ids=>sb.from('exam_participants').select('id,name,nis,exam_number,status').in('id',ids));
  const participantMap=new Map(participants.map(x=>[String(x.id),x]));
  const validSessionIds=validSessions.map(x=>x.id);
  const [mq,scoreRows,resultRows]=await Promise.all([
-   mids.length?sb.from('exam_materials').select('id,name,code,sequence').in('id',mids).eq('status','ACTIVE').order('sequence'):{data:[],error:null},
+   // Penugasan ACTIVE menjadi sumber kebenaran. Jangan gugurkan materi hanya
+   // karena status master materi berubah; ambil hanya ID yang memang ditugaskan.
+   mids.length?sb.from('exam_materials').select('id,name,code,sequence').in('id',mids).order('sequence'):{data:[],error:null},
    fetchBatched(validSessionIds,ids=>sb.from('exam_scores').select('exam_session_id,exam_material_id,score,status').in('exam_session_id',ids)),
    fetchBatched(validSessionIds,ids=>sb.from('exam_results').select('exam_session_id,status,total_score,average_score,finalized_at,locked_at').in('exam_session_id',ids))
  ]);
  if(mq.error)throw mq.error;
  const matMap=new Map((mq.data||[]).map(m=>[String(m.id),m]));
+ const diagnostics={
+   activeAssignments:assignedRows.length,
+   unreadableSessions:Math.max(0,sessionIds.length-sessions.length),
+   registrationsNotReadable:sessions.filter(x=>!regMap.has(String(x.exam_registration_id))).length,
+   otherTypeOrWave:sessions.filter(x=>{const r=regMap.get(String(x.exam_registration_id));return r&&(normType(r.exam_type)!==type||Number(r.wave||1)!==selectedWave);}).length,
+   unreadableParticipants:validSessions.filter(x=>!participantMap.has(String(x.participant_id))).length,
+   unreadableMaterials:mids.filter(id=>!matMap.has(String(id))).length
+ };
  const scoreMap=new Map(scoreRows.map(x=>[String(x.exam_session_id)+'|'+String(x.exam_material_id),x]));
  const resultMap=new Map(resultRows.map(x=>[String(x.exam_session_id),x]));
  const sessionMapValid=new Map(validSessions.map(x=>[String(x.id),x]));
@@ -6011,12 +5999,12 @@ async function loadPengujianRows(examType,wave=null){
  }
  const rows=[...grouped.values()].filter(x=>x.materials.length);
  if(type==='TASHIH')rows.forEach(x=>{x.materials=orderTashihMaterials(x.materials,type)});
- if(!rows.length)return [];
+ if(!rows.length){rows.diagnostics=diagnostics;return rows;}
  const instIds=[...new Set(rows.map(x=>x.r.institution_id).filter(Boolean))];
  const instQ=instIds.length?await sb.from('institutions').select('id,name').in('id',instIds):{data:[],error:null};
  if(instQ.error)throw instQ.error;
  const instMap=new Map((instQ.data||[]).map(x=>[String(x.id),x.name]));
- return rows.map(x=>{
+ const resultRowsForUi=rows.map(x=>{
    const scoreRowsForSession=x.materials.map(m=>scoreMap.get(String(x.sess.id)+'|'+String(m.id))).filter(Boolean);
    const scores=scoreRowsForSession.map(v=>Number(v.score)).filter(Number.isFinite);
    const result=x.result||{},scoredCount=scoreRowsForSession.length;
@@ -6027,6 +6015,8 @@ async function loadPengujianRows(examType,wave=null){
    const assignedMaterialScores=x.materials.map(m=>{const sc=scoreMap.get(String(x.sess.id)+'|'+String(m.id));return{id:m.id,name:m.name,code:m.code,score:sc?.score??null,status:sc?.status||'BELUM_DINILAI'}});
    return {...x,institution_name:instMap.get(String(x.r.institution_id))||'-',hasAnyScore:scoredCount>0,completeScore,total_score:completeScore?total:null,average_score:completeScore?average:null,scored_count:scoredCount,finished_count:finishedCount,assignedMaterialScores};
  }).sort((a,b)=>String(a.p.exam_number||'').localeCompare(String(b.p.exam_number||''),undefined,{numeric:true})||String(a.p.name||'').localeCompare(String(b.p.name||'')));
+ resultRowsForUi.diagnostics=diagnostics;
+ return resultRowsForUi;
 }
 
 function renderPengujianChooser(){
@@ -6046,6 +6036,9 @@ async function showPengujianStage(examType,wave=1){
  try{
    // Filter gelombang diterapkan langsung pada query exam_registrations.
    const data=await loadPengujianRows(type,selectedWave);window.__bkfPengujianRows=data;
+   const diag=data.diagnostics||{};
+   const diagIssues=(diag.unreadableSessions||0)+(diag.registrationsNotReadable||0)+(diag.unreadableParticipants||0)+(diag.unreadableMaterials||0);
+   const diagnosticHtml=diagIssues?`<div class="notice warning" style="margin:10px 0;padding:10px 12px"><strong>Ada data penugasan yang belum terbaca.</strong><div class="small" style="margin-top:5px">Penugasan aktif: ${diag.activeAssignments||0} · Sesi tidak terbaca: ${diag.unreadableSessions||0} · Pendaftaran tidak terbaca: ${diag.registrationsNotReadable||0} · Data peserta tidak terbaca: ${diag.unreadableParticipants||0} · Materi tidak terbaca: ${diag.unreadableMaterials||0}. Data tidak diubah. Periksa akses RLS atau kelengkapan relasi.</div></div>`:'';
    const render=()=>{
      const q=String(search.value||'').trim().toLowerCase();
      // Peserta hanya disembunyikan jika seluruh materi yang ditugaskan
@@ -6054,7 +6047,7 @@ async function showPengujianStage(examType,wave=1){
      const rows=!q?pendingData:pendingData.filter(x=>String(x.p.name||'').toLowerCase().includes(q)||String(x.p.exam_number||'').toLowerCase().includes(q));
      const remaining=pendingData.length;
      count.innerHTML=`<span>Jumlah peserta: <strong>${data.length}</strong></span><span>Gelombang <strong>${selectedWave}</strong></span><span style="margin-left:auto">Peserta yang masih perlu dinilai: <strong>${remaining}</strong></span>`;
-     area.innerHTML=`<div class="row"><div><h3>Peserta yang Masih Perlu Dinilai · ${E(label)} · Gelombang ${selectedWave}</h3></div><span class="status ok">${rows.length} belum selesai</span></div><div class="list" style="margin-top:10px">${rows.map(x=>{
+     area.innerHTML=`${diagnosticHtml}<div class="row"><div><h3>Peserta yang Masih Perlu Dinilai · ${E(label)} · Gelombang ${selectedWave}</h3></div><span class="status ok">${rows.length} belum selesai</span></div><div class="list" style="margin-top:10px">${rows.map(x=>{
        const complete=!!x.completeScore;
        const r=x.result||{};
        const locked=!!r.locked_at||String(r.status||'').toUpperCase()==='LOCKED';
@@ -9306,29 +9299,7 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
 
 </script>
 \n<!-- V662: lapisan desain final; mengatasi override CSS lama tanpa mengubah fungsi aplikasi. -->
-<style id="simfaq-final-design-v662">
-:root{--green:#245b46!important;--green2:#174633!important;--gold:#d6a62d!important;--bg:#f7f6fb!important;--card:#fff!important;--line:#e9e5ef!important;--muted:#777286!important;--text:#282536!important;--primary:#6f35a5!important;--primary2:#512779!important;--amber:#d6a62d!important;--app-bg:#f7f6fb!important;--app-card:#fff!important;--text-main:#282536!important;--text-second:#777286!important}
-html body,html body .shell,html body .content{background:#f7f6fb!important;color:#282536!important;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
-html body .shell header.top,html body header.top{background:linear-gradient(112deg,#642b91 0%,#803db0 58%,#a13b9a 100%)!important;color:#fff!important;box-shadow:0 3px 16px rgba(75,35,105,.2)!important}
-html body header.top :is(*,svg){color:#fff!important;-webkit-text-fill-color:#fff!important}
-html body .content .card,html body .shell .card{background:#fff!important;border:1px solid #eee9f3!important;border-radius:19px!important;box-shadow:0 5px 18px rgba(48,34,72,.075)!important;color:#282536!important}
-html body .content .card :is(h1,h2,h3,h4,.section-title),html body .shell .card :is(h1,h2,h3,h4,.section-title){color:#512779!important}
-html body .content :is(.muted,.small.muted),html body .shell :is(.muted,.small.muted){color:#777286!important}
-html body .shell .btn:not(.menu-item),html body .content .btn:not(.menu-item),html body button.btn:not(.menu-item){border-radius:13px!important;min-height:43px!important;font-weight:750!important;letter-spacing:.005em!important;text-shadow:none!important;box-shadow:0 3px 8px rgba(48,34,72,.12)!important}
-html body .shell .btn.primary:not(.menu-item),html body .content .btn.primary:not(.menu-item),html body .shell .btn.gold:not(.menu-item),html body .content .btn.gold:not(.menu-item){background:linear-gradient(135deg,#f3ce55 0%,#d9a52b 100%)!important;color:#3d2b08!important;-webkit-text-fill-color:#3d2b08!important;border:1px solid #c89520!important}
-html body .shell .btn.secondary:not(.menu-item),html body .content .btn.secondary:not(.menu-item),html body button.btn.secondary:not(.menu-item){background:linear-gradient(135deg,#245b46 0%,#174633 100%)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #b7d0c1!important}
-html body .shell .btn.secondary:not(.menu-item) *,html body .content .btn.secondary:not(.menu-item) *,html body button.btn.secondary:not(.menu-item) *{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
-html body .shell .btn.secondary:not(.menu-item) svg,html body .shell .btn.secondary:not(.menu-item) svg *,html body .content .btn.secondary:not(.menu-item) svg,html body .content .btn.secondary:not(.menu-item) svg *{color:#fff!important;stroke:#fff!important;fill:none!important}
-/* Sidebar sengaja dikecualikan: tampilannya tetap mengikuti desain menu sebelumnya. */
-html body #dashboardAllCounters .v75-dashboard-counter{font-family:inherit!important;color:#fff!important;border-radius:16px!important;position:relative!important;isolation:isolate!important;overflow:hidden!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.52),inset 0 -5px 12px rgba(0,0,0,.18),0 8px 18px rgba(15,35,28,.22)!important}
-html body #dashboardAllCounters .v75-dashboard-counter :is(.metric,.count,.counter-value,strong,b){font-size:clamp(29px,6vw,36px)!important;font-weight:900!important;line-height:1.08!important;letter-spacing:-.035em!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
-html body #dashboardAllCounters .v75-dashboard-counter > *{color:#fff!important}
-html body .metric{font-size:clamp(27px,6vw,34px)!important;font-weight:850!important;letter-spacing:-.035em!important;line-height:1.1!important}
-html body :is(input,select,textarea){border-color:#e4deeb!important;border-radius:13px!important}
-html body :is(input,select,textarea):focus{outline:2px solid rgba(126,61,176,.16)!important;border-color:#8b55b3!important}
-@media(max-width:600px){html body .content{padding:13px 12px!important}html body .content .card{padding:15px!important;border-radius:17px!important;margin-bottom:11px!important}html body .shell .btn:not(.menu-item),html body .content .btn:not(.menu-item){min-height:42px!important;padding:9px 13px!important}}
-@media(prefers-reduced-motion:reduce){html body .btn{transition:none!important}}
-</style>
+
 </body>
 </html>
 
