@@ -383,7 +383,7 @@ function hasPermission(permission){
   const roles=Array.isArray(state?.roles)?state.roles.map(r=>String(r).toUpperCase()):[];
   if(permission==='exam.remedial.manage' && window.__bkfHasActiveRemedialAssignment===true)return true;
   if(roles.includes('KETUA'))return true;
-  const map={'activity.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'activity.manage':['KETUA','SEKRETARIS','ANGGOTA'],'exam.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'exam.manage':['KETUA','SEKRETARIS'],'exam.participant.register':['KETUA','SEKRETARIS','OPERATOR'],'exam.participant.edit':['KETUA','SEKRETARIS','OPERATOR'],'exam.remedial.manage':['KETUA','SEKRETARIS'],'exam.finalize':['KETUA','SEKRETARIS'],'exam.lock':['KETUA'],'graduation.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'graduation.manage':['KETUA','SEKRETARIS'],'graduation.participant.register':['KETUA','SEKRETARIS','OPERATOR'],'graduation.participant.edit':['KETUA','SEKRETARIS','OPERATOR'],'finance.view':['KETUA','BENDAHARA','OPERATOR'],'finance.manage':['KETUA','BENDAHARA'],'finance.approve':['KETUA'],'secretariat.view':['KETUA','SEKRETARIS','ANGGOTA'],'distribution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'distribution.manage':['KETUA','BENDAHARA'],'report.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'management.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA'],'management.manage':['KETUA','SEKRETARIS'],'institution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'institution.manage':['KETUA'],'org.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'org.manage':['KETUA','SEKRETARIS'],'settings.manage':['KETUA'],'audit.view':['KETUA','SEKRETARIS'],'dashboard.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']};
+  const map={'activity.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'activity.manage':['KETUA','SEKRETARIS','ANGGOTA'],'exam.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'exam.manage':['KETUA','SEKRETARIS'],'exam.participant.register':['KETUA','SEKRETARIS','OPERATOR'],'exam.participant.edit':['KETUA','SEKRETARIS','OPERATOR'],'exam.remedial.manage':['KETUA','SEKRETARIS'],'exam.finalize':['KETUA','SEKRETARIS'],'exam.lock':['KETUA'],'graduation.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'graduation.manage':['KETUA','SEKRETARIS'],'graduation.participant.register':['KETUA','SEKRETARIS','OPERATOR'],'graduation.participant.edit':['KETUA','SEKRETARIS','OPERATOR'],'finance.view':['KETUA','BENDAHARA','OPERATOR'],'finance.manage':['KETUA','BENDAHARA'],'finance.approve':['KETUA'],'secretariat.view':['KETUA','SEKRETARIS','ANGGOTA'],'distribution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'distribution.manage':['KETUA','BENDAHARA'],'report.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'management.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA'],'management.manage':['KETUA','SEKRETARIS'],'institution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'institution.manage':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA'],'org.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'org.manage':['KETUA','SEKRETARIS'],'settings.manage':['KETUA'],'audit.view':['KETUA','SEKRETARIS'],'dashboard.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']};
   return (map[permission]||[]).some(r=>roles.includes(r));
 }
 function has(permission){return hasPermission(permission)}
@@ -421,7 +421,7 @@ window.requireActiveSession=requireActiveSession;window.hasPermission=hasPermiss
 const fmt=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
 const examComponentLabel=code=>({GERAKAN:'Gerakan',BACAAN:'Bacaan',ADAB:'Adab',NILAI_1:'Nilai 1',NILAI_2:'Nilai 2',NILAI_3:'Nilai 3',NILAI_4:'Nilai 4'})[String(code||'').toUpperCase()]||String(code||'-');
 const date=v=>v?new Date(v).toLocaleDateString('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'}):'-';
-const can=p=>{const r=state.roles||[];if(r.includes('KETUA'))return true;const m={'activity.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'exam.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'graduation.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'finance.view':['KETUA','BENDAHARA','OPERATOR'],'secretariat.view':['KETUA','SEKRETARIS','ANGGOTA'],'distribution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'report.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'management.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA'],'institution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'org.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'settings.manage':['KETUA'],'dashboard.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']};return (m[p]||[]).some(x=>r.includes(x));};
+const can=p=>{const r=state.roles||[];if(r.includes('KETUA'))return true;const m={'activity.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'exam.view':['KETUA','SEKRETARIS','ANGGOTA','OPERATOR'],'graduation.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'finance.view':['KETUA','BENDAHARA','OPERATOR'],'secretariat.view':['KETUA','SEKRETARIS','ANGGOTA'],'distribution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'report.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'management.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA'],'institution.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'org.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR'],'settings.manage':['KETUA'],'dashboard.view':['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']};return (m[p]||[]).some(x=>r.includes(x));};
 const roleLabel=r=>({KETUA:'Ketua Pengurus',SEKRETARIS:'Sekretaris Pengurus',BENDAHARA:'Bendahara Pengurus',ANGGOTA:'Anggota Pengurus',OPERATOR:'Kepala/Operator Lembaga'})[r]||r;
 const menu=[['home','Beranda'],['activities','Kegiatan'],['exams','Ujian'],['pengujian','Pengujian'],['graduation','Wisuda'],['payments','Pembayaran'],['finance','Keuangan'],['secretariat','Sekretariat'],['distribution','Distribusi'],['reports','Laporan'],['notifications','Notifikasi'],['management','Pengurus'],['institutions','Profil & Data Lembaga'],['organization','Profil Kepengurusan'],['settings','Pengaturan'],['governance','Aturan Ujian & Wisuda'],['about','Tentang SIMFAQ']];
 function bkAuthRedirectUrl(){const u=new URL(window.location.href);u.hash='';u.search='';return /^https?:$/.test(u.protocol)?u.toString():null}
@@ -1255,10 +1255,11 @@ async function v10ExamTab(tab){if(tab==='seleksi'&&!v10CanOpenSelection()){const
       if(p.media_id){const mq=await sb.from('participant_media').select('id,storage_path').eq('id',p.media_id).maybeSingle();if(mq.error)throw mq.error;media=mq.data||null}
       const mediaUrl=media?.storage_path?( /^https?:\/\//i.test(String(media.storage_path))?String(media.storage_path):(sb.storage.from('bkfuspaq-media').getPublicUrl(media.storage_path).data?.publicUrl||'') ):'';
       document.getElementById('examEditModal')?.remove();
-      document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="examEditModal"><div class="modal-sheet"><div class="row"><div><h3>Edit Data Peserta Ujian</h3><div class="small muted">${escEdit(p.exam_number||'-')} · ${escEdit(institution?.name||'-')} · ${escEdit(reg?.exam_type==='PRA_TASHIH'?'Pra Tashih':'Tashih')}</div></div><button class="btn secondary" type="button" onclick="document.getElementById('examEditModal')?.remove()">Tutup</button></div><form id="examEditForm"><div class="grid grid2"><div class="field"><label>Nama peserta</label><input name="name" required value="${escEdit(p.name||'')}"></div><div class="field"><label>NIS</label><input name="nis" value="${escEdit(p.nis||'')}"></div><div class="field"><label>Jenis kelamin</label><select name="gender"><option value="">Pilih</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div><div class="field"><label>Tempat lahir</label><input name="birth_place" value="${escEdit(p.birth_place||'')}"></div><div class="field"><label>Tanggal lahir</label><input name="birth_date" type="date" value="${escEdit(p.birth_date||'')}"></div><div class="field"><label>Nama wali</label><input name="guardian_name" value="${escEdit(p.guardian_name||'')}"></div></div><div class="field"><label>Alamat</label><textarea name="address">${escEdit(p.address||'')}</textarea></div><div class="field"><label>Foto peserta</label><input id="examEditPhoto" name="photo" type="file" accept="image/*"><div id="examEditPreview" style="margin-top:8px">${mediaUrl?`<img src="${escEdit(mediaUrl)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc">`:''}</div><div class="small muted">Kosongkan jika foto tidak diganti.</div></div><button class="btn primary" id="examEditSave" style="width:100%">Simpan Perubahan</button><p id="examEditMsg" class="small"></p></form></div></div>`);
+      document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="examEditModal"><div class="modal-sheet"><div class="row"><div><h3>Edit Data Peserta Ujian</h3><div class="small muted">${escEdit(p.exam_number||'-')} · ${escEdit(institution?.name||'-')} · ${escEdit(reg?.exam_type==='PRA_TASHIH'?'Pra Tashih':'Tashih')}</div></div><button class="btn secondary" type="button" onclick="document.getElementById('examEditModal')?.remove()">Tutup</button></div><form id="examEditForm"><div class="grid grid2"><div class="field"><label>Nama peserta</label><input name="name" required value="${escEdit(p.name||'')}"></div><div class="field"><label>NIS</label><input name="nis" value="${escEdit(p.nis||'')}"></div><div class="field"><label>Jenis kelamin</label><select name="gender"><option value="">Pilih</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div><div class="field"><label>Tempat lahir</label><input name="birth_place" value="${escEdit(p.birth_place||'')}"></div><div class="field"><label>Tanggal lahir</label><input name="birth_date" type="date" value="${escEdit(p.birth_date||'')}"></div><div class="field"><label>Nama wali</label><input name="guardian_name" value="${escEdit(p.guardian_name||'')}"></div></div><div class="field"><label>Alamat</label><textarea name="address">${escEdit(p.address||'')}</textarea></div><div class="field"><label>Foto peserta</label><input id="examEditPhoto" name="photo" type="file" accept="image/*"><div id="examEditPreview" style="margin-top:8px">${mediaUrl?`<img data-edit-existing-photo src="${escEdit(mediaUrl)}" title="Klik foto untuk mengedit" alt="Foto peserta — klik untuk mengedit" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc;cursor:pointer"><div class="small muted">Klik foto untuk crop/edit foto yang tersimpan.</div>`:''}</div><div class="small muted">Pilih file untuk mengganti foto, atau klik foto yang tampil untuk mengedit foto lama.</div></div><button class="btn primary" id="examEditSave" style="width:100%">Simpan Perubahan</button><p id="examEditMsg" class="small"></p></form></div></div>`);
       const f=document.getElementById('examEditForm'),photo=document.getElementById('examEditPhoto'),preview=document.getElementById('examEditPreview'),save=document.getElementById('examEditSave');
       if(!f)return;
-      photo.onchange=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{preview.innerHTML=`<img src="${escEdit(reader.result)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc">`};reader.readAsDataURL(file)};
+      preview.addEventListener('click',async ev=>{const img=ev.target.closest('[data-edit-existing-photo]');if(!img)return;try{await window.bkfCropExistingParticipantPhoto(mediaUrl,photo,preview)}catch(err){notify(err?.message||'Foto lama gagal dibuka di editor.','error')}});
+      photo.onchange=async e=>{const input=e.target,file=input.files?.[0];if(!file)return;try{const cropped=await window.bkfOpenParticipantPhotoCrop(file);if(!cropped){input.value='';return}const dt=new DataTransfer();dt.items.add(cropped);input.files=dt.files;const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Pratinjau foto tidak dapat dibuat.'));r.readAsDataURL(cropped)});preview.innerHTML=`<img src="${escEdit(dataUrl)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc"><div class="small muted">Foto hasil crop siap disimpan.</div>`}catch(err){input.value='';notify(err?.message||'Foto gagal diproses.','error')}};
       f.onsubmit=async e=>{
         e.preventDefault();
         const msg=document.getElementById('examEditMsg');
@@ -1279,17 +1280,19 @@ async function v10ExamTab(tab){if(tab==='seleksi'&&!v10CanOpenSelection()){const
           }
           const q=await sb.rpc('update_exam_participant',{p_participant_id:id,p_name:String(fd.get('name')||'').trim(),p_nis:String(fd.get('nis')||'').trim()||null,p_gender:fd.get('gender')||null,p_birth_place:String(fd.get('birth_place')||'').trim()||null,p_birth_date:fd.get('birth_date')||null,p_address:String(fd.get('address')||'').trim()||null,p_guardian_name:String(fd.get('guardian_name')||'').trim()||null,p_media_id:mediaId});
           if(q.error)throw q.error;
-          let cleanupWarning='';
-          if(mediaId&&p.media_id&&mediaId!==p.media_id){try{const old=await window.bkfCleanupParticipantMediaIfUnreferenced(p.media_id);if(!old.deleted&&old.reason==='still-referenced')cleanupWarning=' Foto lama dipertahankan karena masih digunakan data lain.';}catch(cleanErr){console.error('[BKF EDIT UJIAN FOTO LAMA]',cleanErr);cleanupWarning=' Data tersimpan, tetapi foto lama belum berhasil dibersihkan.'}}
+          const oldMediaId=(mediaId&&p.media_id&&mediaId!==p.media_id)?p.media_id:null;
           document.getElementById('examEditModal')?.remove();
-          notify('Data peserta ujian berhasil diperbarui.'+cleanupWarning,cleanupWarning?'error':'success');
+          notify('Data peserta ujian berhasil diperbarui. Foto lama akan diperiksa di latar belakang.','success');
           await v10ExamTab('peserta');
+          // Pembersihan foto lama tidak menghambat penyimpanan atau refresh daftar.
+          if(oldMediaId)Promise.resolve().then(()=>window.bkfCleanupParticipantMediaIfUnreferenced(oldMediaId)).catch(cleanErr=>console.warn('[BKF EDIT UJIAN FOTO LAMA - LATAR]',cleanErr));
         }catch(ex){
           if(mediaId){try{await window.bkfCleanupParticipantMediaIfUnreferenced(mediaId)}catch(cleanErr){console.warn('[BKF EDIT UJIAN CLEANUP MEDIA]',cleanErr)}}
           else if(uploadedUrl){try{await window.bkfRemoveNewStorageUpload(uploadedUrl)}catch(cleanErr){console.warn('[BKF EDIT UJIAN CLEANUP OBJECT]',cleanErr)}}
           msg.className='error';msg.textContent=window.friendlyError?window.friendlyError(ex):ex?.message||String(ex);save.disabled=false;save.textContent='Simpan Perubahan'
         }
       };
+      window.bkfGuardPhotoSave?.(f,save);
     }catch(ex){notify(window.friendlyError?window.friendlyError(ex):ex?.message||String(ex),'error')}
   };
   window.deleteExamParticipant=async function(id,name){
@@ -1930,8 +1933,8 @@ window.printExamCards=async function(){
        uploadedUrl=await uploadImage(file,'graduation/'+crypto.randomUUID()+'.jpg');
        const m=await sb.from('participant_media').insert({media_type:'PARTICIPANT',storage_path:uploadedUrl,mime_type:'image/jpeg',file_size:file.size,uploaded_by:state.profile?.id||null,status:'ACTIVE'}).select('id').single();if(m.error)throw m.error;newMediaId=m.data.id;
        const u=await sb.from('graduation_participants').update({media_id:newMediaId}).eq('id',participantId).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data?.id)throw new Error('Perubahan foto belum terverifikasi.');
-       let note='';if(oldMediaId&&oldMediaId!==newMediaId){try{const old=await window.bkfCleanupParticipantMediaIfUnreferenced(oldMediaId);if(!old.deleted&&old.reason==='still-referenced')note=' Foto lama dipertahankan karena masih digunakan data lain.';}catch(cleanErr){console.error('[BKF FOTO WISUDA LAMA]',cleanErr);note=' Foto baru tersimpan, tetapi foto lama belum berhasil dibersihkan.'}}
-       document.getElementById(modal)?.remove();toast('Foto peserta berhasil disimpan.'+note,note?'error':'success');showGraduation();
+       document.getElementById(modal)?.remove();toast('Foto peserta berhasil disimpan. Foto lama akan diperiksa di latar belakang.','success');showGraduation();
+       if(oldMediaId&&oldMediaId!==newMediaId)Promise.resolve().then(()=>window.bkfCleanupParticipantMediaIfUnreferenced(oldMediaId)).catch(cleanErr=>console.warn('[BKF FOTO WISUDA LAMA - LATAR]',cleanErr));
      }catch(err){
        if(newMediaId){try{await window.bkfCleanupParticipantMediaIfUnreferenced(newMediaId)}catch(cleanErr){console.warn('[BKF FOTO WISUDA CLEANUP MEDIA]',cleanErr)}}
        else if(uploadedUrl){try{await window.bkfRemoveNewStorageUpload(uploadedUrl)}catch(cleanErr){console.warn('[BKF FOTO WISUDA CLEANUP OBJECT]',cleanErr)}}
@@ -3631,7 +3634,7 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
     if(re){list.innerHTML=`<p class="error">${E(err(re))}</p>`;return}
     const insts=(await sb.from('institutions').select('id,name').order('name')).data||[],im=new Map(insts.map(x=>[x.id,x.name]));
     window.openGraduationEditSearch=async function(eventId){
-      if(!canAction('graduation.participant.edit')){toast('Anda tidak memiliki izin mengedit data peserta wisuda.','error');return}
+      const photoRole=Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()));if(!canAction('graduation.participant.edit')&&!photoRole){toast('Anda tidak memiliki izin mengedit foto peserta wisuda.','error');return}
       if(!eventId){toast('Belum ada acara wisuda aktif.','error');return}
       document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="gradEditSearchModal"><div class="modal-sheet"><div class="row"><div><h3>Edit Data Wisuda</h3><div class="small muted">Cari peserta wisuda berdasarkan NIS atau nama peserta.</div></div><button class="btn secondary" onclick="document.getElementById('gradEditSearchModal')?.remove()">Tutup</button></div><div class="field"><label>Cari peserta</label><input id="gradEditSearchInput" type="search" autocomplete="off" placeholder="Ketik NIS atau nama peserta..."></div><div id="gradEditSearchResult" class="list"><div class="empty">Ketik minimal 2 karakter untuk mencari.</div></div></div></div>`);
       const input=document.getElementById('gradEditSearchInput'),result=document.getElementById('gradEditSearchResult');
@@ -3662,18 +3665,23 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
       input.focus();
     };
     window.editGraduationParticipant=async function(id){
-      if(!canAction('graduation.participant.edit')){toast('Anda tidak memiliki izin mengedit data peserta wisuda.','error');return}
+      const photoRole=Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()));if(!canAction('graduation.participant.edit')&&!photoRole){toast('Anda tidak memiliki izin mengedit foto peserta wisuda.','error');return}
       const {data:p,error}=await sb.from('graduation_participants').select('id,name,nis,gender,birth_place,birth_date,address,guardian_name,media_id,motto,status,graduation_order,graduation_registrations:registration_id(institution_id,source_type,institutions:institution_id(name))').eq('id',id).single();
+      const editRoles=Array.isArray(state.roles)?state.roles.map(r=>String(r).toUpperCase()):[];const photoOnly=!canAction('graduation.participant.edit')&&editRoles.some(r=>['BENDAHARA','ANGGOTA'].includes(r));
       if(error||!p){toast('Data peserta wisuda tidak ditemukan.','error');return}
       if(Array.isArray(state.roles)&&state.roles.includes('OPERATOR')){
         const ownInst=await window.bkfOperatorInstitutionId();
         if(!ownInst||p.graduation_registrations?.institution_id!==ownInst){toast('Data peserta wisuda bukan milik lembaga akun Operator.','error');return}
       }
       const media=p.media_id?(await sb.from('participant_media').select('storage_path').eq('id',p.media_id).maybeSingle()).data:null;
-      document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="gradEditModal"><div class="modal-sheet"><div class="row"><div><h3>Edit Data Peserta Wisuda</h3><div class="small muted">${E(p.graduation_registrations?.institutions?.name||'-')} · ${p.graduation_registrations?.source_type==='SPECIAL'?'Wisuda khusus':'Dari Tashih'}</div></div><button class="btn secondary" onclick="document.getElementById('gradEditModal')?.remove()">Tutup</button></div><form id="gradEditForm"><div class="grid grid2"><div class="field"><label>Nama peserta</label><input name="name" required value="${E(p.name||'')}"></div><div class="field"><label>NIS</label><input name="nis" value="${E(p.nis||'')}"></div><div class="field"><label>Jenis kelamin</label><select name="gender"><option value="">Pilih</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div><div class="field"><label>Tempat lahir</label><input name="birth_place" value="${E(p.birth_place||'')}"></div><div class="field"><label>Tanggal lahir</label><input name="birth_date" type="date" value="${E(p.birth_date||'')}"></div><div class="field"><label>Nama wali</label><input name="guardian_name" value="${E(p.guardian_name||'')}"></div></div><div class="field"><label>Alamat</label><textarea name="address">${E(p.address||'')}</textarea></div><div class="field"><label>Motto</label><textarea name="motto">${E(p.motto||'')}</textarea></div><div class="field"><label>Foto peserta</label><input id="gradEditPhoto" name="photo" type="file" accept="image/*"><div id="gradEditPreview" style="margin-top:8px">${media?.storage_path?`<img src="${E(media.storage_path)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc">`:''}</div><div class="small muted">Kosongkan jika foto tidak diganti.</div></div><button class="btn primary" style="width:100%">Simpan Perubahan</button><p id="gradEditMsg" class="small"></p></form></div></div>`);
+      const gradMediaUrl=media?.storage_path?(/^https?:\/\//i.test(String(media.storage_path))?String(media.storage_path):(sb.storage.from('bkfuspaq-media').getPublicUrl(media.storage_path).data?.publicUrl||'')):'';
+      document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="gradEditModal"><div class="modal-sheet"><div class="row"><div><h3>Edit Data Peserta Wisuda</h3><div class="small muted">${E(p.graduation_registrations?.institutions?.name||'-')} · ${p.graduation_registrations?.source_type==='SPECIAL'?'Wisuda khusus':'Dari Tashih'}</div></div><button class="btn secondary" onclick="document.getElementById('gradEditModal')?.remove()">Tutup</button></div><form id="gradEditForm"><div class="grid grid2"><div class="field"><label>Nama peserta</label><input name="name" required value="${E(p.name||'')}"></div><div class="field"><label>NIS</label><input name="nis" value="${E(p.nis||'')}"></div><div class="field"><label>Jenis kelamin</label><select name="gender"><option value="">Pilih</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div><div class="field"><label>Tempat lahir</label><input name="birth_place" value="${E(p.birth_place||'')}"></div><div class="field"><label>Tanggal lahir</label><input name="birth_date" type="date" value="${E(p.birth_date||'')}"></div><div class="field"><label>Nama wali</label><input name="guardian_name" value="${E(p.guardian_name||'')}"></div></div><div class="field"><label>Alamat</label><textarea name="address">${E(p.address||'')}</textarea></div><div class="field"><label>Motto</label><textarea name="motto">${E(p.motto||'')}</textarea></div><div class="field"><label>Foto peserta</label><input id="gradEditPhoto" name="photo" type="file" accept="image/*"><div id="gradEditPreview" style="margin-top:8px">${gradMediaUrl?`<img data-edit-existing-photo src="${E(gradMediaUrl)}" title="Klik foto untuk mengedit" alt="Foto peserta — klik untuk mengedit" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc;cursor:pointer"><div class="small muted">Klik foto untuk crop/edit foto yang tersimpan.</div>`:''}</div><div class="small muted">Pilih file untuk mengganti foto, atau klik foto yang tampil untuk mengedit foto lama.</div></div><button class="btn primary" style="width:100%">Simpan Perubahan</button><p id="gradEditMsg" class="small"></p></form></div></div>`);
       const f=document.getElementById('gradEditForm'),photo=document.getElementById('gradEditPhoto'),preview=document.getElementById('gradEditPreview');
-      photo.onchange=e=>{const file=e.target.files?.[0];if(!file)return;const r=new FileReader();r.onload=()=>preview.innerHTML=`<img src="${E(r.result)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc">`;r.readAsDataURL(file)};
-      f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),msg=document.getElementById('gradEditMsg');msg.textContent='Menyimpan...';let mediaId=p.media_id||null,uploadedUrl=null;try{const file=fd.get('photo');if(file?.size){const upload=window.bkfUploadImage||window.v23UploadImage;if(typeof upload!=='function')throw new Error('Fungsi penyimpanan foto tidak tersedia.');uploadedUrl=await upload(file,'graduation/'+crypto.randomUUID()+'.jpg');const m=await sb.from('participant_media').insert({media_type:'PARTICIPANT',storage_path:uploadedUrl,mime_type:'image/jpeg',file_size:file.size,uploaded_by:state.profile?.id||null,status:'ACTIVE'}).select('id').single();if(m.error)throw m.error;mediaId=m.data.id}const q=await sb.rpc('update_graduation_participant',{p_participant_id:id,p_name:String(fd.get('name')||'').trim(),p_nis:String(fd.get('nis')||'').trim()||null,p_gender:fd.get('gender')||null,p_birth_place:String(fd.get('birth_place')||'').trim()||null,p_birth_date:fd.get('birth_date')||null,p_address:String(fd.get('address')||'').trim()||null,p_guardian_name:String(fd.get('guardian_name')||'').trim()||null,p_media_id:mediaId,p_motto:String(fd.get('motto')||'').trim()||null});if(q.error)throw q.error;let note='';if(uploadedUrl&&p.media_id&&mediaId!==p.media_id){try{const old=await window.bkfCleanupParticipantMediaIfUnreferenced(p.media_id);if(!old.deleted&&old.reason==='still-referenced')note=' Foto lama dipertahankan karena masih digunakan data lain.';}catch(cleanErr){console.error('[BKF EDIT WISUDA FOTO LAMA]',cleanErr);note=' Data tersimpan, tetapi foto lama belum berhasil dibersihkan.'}}document.getElementById('gradEditModal')?.remove();toast('Data peserta wisuda berhasil diperbarui.'+note,note?'error':'success');showGraduation()}catch(ex){if(uploadedUrl){try{if(mediaId&&mediaId!==p.media_id)await window.bkfCleanupParticipantMediaIfUnreferenced(mediaId);else await window.bkfRemoveNewStorageUpload(uploadedUrl)}catch(cleanErr){console.warn('[BKF EDIT WISUDA CLEANUP]',cleanErr)}}msg.className='error';msg.textContent=err(ex)}};
+      if(photoOnly){f.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id!=='gradEditPhoto')el.disabled=true});const h=document.querySelector('#gradEditModal h3');if(h)h.textContent='Edit Foto Peserta Wisuda';const submit=f.querySelector('button[type=submit],button:not([type])');if(submit)submit.textContent='Simpan Foto';const note=document.createElement('div');note.className='small muted';note.textContent='Akses Pengurus pada bagian ini hanya untuk mengganti atau memperbaiki foto. Biodata peserta tidak dapat diubah.';preview.parentElement.appendChild(note)}
+      preview.addEventListener('click',async ev=>{const img=ev.target.closest('[data-edit-existing-photo]');if(!img)return;try{await window.bkfCropExistingParticipantPhoto(gradMediaUrl,photo,preview)}catch(err){toast(err?.message||'Foto lama gagal dibuka di editor.','error')}});
+      photo.onchange=async e=>{const input=e.target,file=input.files?.[0];if(!file)return;try{const cropped=await window.bkfOpenParticipantPhotoCrop(file);if(!cropped){input.value='';return}const dt=new DataTransfer();dt.items.add(cropped);input.files=dt.files;const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Pratinjau foto tidak dapat dibuat.'));r.readAsDataURL(cropped)});preview.innerHTML=`<img src="${escEdit(dataUrl)}" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc"><div class="small muted">Foto hasil crop siap disimpan.</div>`}catch(err){input.value='';toast(err?.message||'Foto gagal diproses.','error')}};
+      f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),msg=document.getElementById('gradEditMsg');msg.textContent='Menyimpan...';let mediaId=p.media_id||null,uploadedUrl=null;try{const file=fd.get('photo');if(file?.size){const upload=window.bkfUploadImage||window.v23UploadImage;if(typeof upload!=='function')throw new Error('Fungsi penyimpanan foto tidak tersedia.');uploadedUrl=await upload(file,'graduation/'+crypto.randomUUID()+'.jpg');const m=await sb.from('participant_media').insert({media_type:'PARTICIPANT',storage_path:uploadedUrl,mime_type:'image/jpeg',file_size:file.size,uploaded_by:state.profile?.id||null,status:'ACTIVE'}).select('id').single();if(m.error)throw m.error;mediaId=m.data.id}const q=await sb.rpc('update_graduation_participant',{p_participant_id:id,p_name:photoOnly?p.name:String(fd.get('name')||'').trim(),p_nis:photoOnly?p.nis:(String(fd.get('nis')||'').trim()||null),p_gender:photoOnly?p.gender:(fd.get('gender')||null),p_birth_place:photoOnly?p.birth_place:(String(fd.get('birth_place')||'').trim()||null),p_birth_date:photoOnly?p.birth_date:(fd.get('birth_date')||null),p_address:photoOnly?p.address:(String(fd.get('address')||'').trim()||null),p_guardian_name:photoOnly?p.guardian_name:(String(fd.get('guardian_name')||'').trim()||null),p_media_id:mediaId,p_motto:photoOnly?p.motto:(String(fd.get('motto')||'').trim()||null)});if(q.error)throw q.error;const oldMediaId=(uploadedUrl&&p.media_id&&mediaId!==p.media_id)?p.media_id:null;document.getElementById('gradEditModal')?.remove();toast('Data peserta wisuda berhasil diperbarui. Foto lama akan diperiksa di latar belakang.','success');showGraduation();if(oldMediaId)Promise.resolve().then(()=>window.bkfCleanupParticipantMediaIfUnreferenced(oldMediaId)).catch(cleanErr=>console.warn('[BKF EDIT WISUDA FOTO LAMA - LATAR]',cleanErr))}catch(ex){if(uploadedUrl){try{if(mediaId&&mediaId!==p.media_id)await window.bkfCleanupParticipantMediaIfUnreferenced(mediaId);else await window.bkfRemoveNewStorageUpload(uploadedUrl)}catch(cleanErr){console.warn('[BKF EDIT WISUDA CLEANUP]',cleanErr)}}msg.className='error';msg.textContent=err(ex)}};
+      window.bkfGuardPhotoSave?.(f,f.querySelector('button[type=submit],button:not([type])'));
     };
     const rows=(regs||[]).flatMap(r=>(r.graduation_participants||[]).map(p=>({...p,institution:im.get(r.institution_id)||'-',institution_id:r.institution_id,source:r.source_type}))).filter(x=>x.status!=='BATAL').sort((a,b)=>{
       const inst=String(a.institution||'').localeCompare(String(b.institution||''),'id',{numeric:true,sensitivity:'base'});
@@ -3684,7 +3692,7 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
       if(ha!==hb)return ha?-1:1;
       return String(a.name||'').localeCompare(String(b.name||''),'id',{numeric:true,sensitivity:'base'});
     });
-    list.innerHTML=rows.length?rows.map(x=>`<div class="list-item"><div class="row"><div><strong>${E(x.graduation_order?x.graduation_order+'. ':'')}${E(x.name)}</strong><div class="small muted">${E(x.institution)} · ${x.source==='SPECIAL'?'Daftar wisuda':'Dari Tashih'}</div></div><div class="compact-actions">${canAction('graduation.participant.edit')?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit</button>`:''}${canGradManage()?`<button class="btn secondary" onclick="editGraduationNumberV40('${x.id}','${E(x.graduation_order||'')}')">Nomor</button><button class="btn danger" onclick="deleteGraduationParticipantV504('${x.id}')">Hapus</button>`:''}</div></div><div class="small">NIS: ${E(x.nis||'-')} · Motto: ${E(x.motto||'-')}</div></div>`).join(''):'<div class="empty">Belum ada peserta wisuda.</div>';
+    list.innerHTML=rows.length?rows.map(x=>`<div class="list-item"><div class="row"><div><strong>${E(x.graduation_order?x.graduation_order+'. ':'')}${E(x.name)}</strong><div class="small muted">${E(x.institution)} · ${x.source==='SPECIAL'?'Daftar wisuda':'Dari Tashih'}</div></div><div class="compact-actions">${canAction('graduation.participant.edit')?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit</button>`:(Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()))?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit Foto</button>`:'')}${canGradManage()?`<button class="btn secondary" onclick="editGraduationNumberV40('${x.id}','${E(x.graduation_order||'')}')">Nomor</button><button class="btn danger" onclick="deleteGraduationParticipantV504('${x.id}')">Hapus</button>`:''}</div></div><div class="small">NIS: ${E(x.nis||'-')} · Motto: ${E(x.motto||'-')}</div></div>`).join(''):'<div class="empty">Belum ada peserta wisuda.</div>';
   };
   // V527: hapus peserta dan bersihkan foto hanya jika tidak ada referensi lain.
   window.deleteGraduationParticipantV504=async function(id){
@@ -5493,7 +5501,10 @@ function managementModal(id,x){
   <button class="btn primary" style="width:100%">${edit?'Simpan Perubahan':'Daftar Pengurus & Buat Akun'}</button><p id="v126MgmtMsg" class="small"></p>
   </form></div></div>`);
   const mgmtPhotoInput=document.getElementById('v126MgmtPhoto');
-  mgmtPhotoInput.onchange=e=>{const f=e.target.files?.[0],preview=document.getElementById('v126MgmtPhotoPreview');if(!preview)return;if(!f){const old=x?.photo_url?(x.photo_url+(x.photo_url.includes('?')?'&':'?')+'v='+encodeURIComponent(String(x.updated_at?new Date(x.updated_at).getTime():Date.now()))):'';preview.innerHTML=old?`<img src="${E(old)}" alt="Foto Pengurus" style="width:100%;height:100%;object-fit:cover;display:block">`:'<span class="small muted">Foto</span>';return}const url=URL.createObjectURL(f);preview.innerHTML=`<img src="${url}" alt="Preview Foto Pengurus" style="width:100%;height:100%;object-fit:cover;display:block">`;};
+  const mgmtPhotoPreview=document.getElementById('v126MgmtPhotoPreview');
+  const mgmtOldPhoto=x?.photo_url?(x.photo_url+(x.photo_url.includes('?')?'&':'?')+'v='+encodeURIComponent(String(x.updated_at?new Date(x.updated_at).getTime():Date.now()))):'';
+  mgmtPhotoInput.onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const cropped=await window.bkfCropSelectedPhoto(f,mgmtPhotoInput,mgmtPhotoPreview,'width:100%;height:100%;object-fit:cover;display:block');if(!cropped){mgmtPhotoInput.value='';mgmtPhotoPreview.innerHTML=mgmtOldPhoto?`<img src="${E(mgmtOldPhoto)}" alt="Foto Pengurus" style="width:100%;height:100%;object-fit:cover;display:block">`:'<span class="small muted">Foto</span>';}}catch(err){mgmtPhotoInput.value='';toast(err?.message||'Foto gagal diproses.','error')}};
+  if(x?.photo_url){mgmtPhotoPreview.style.cursor='pointer';mgmtPhotoPreview.title='Klik foto untuk mengedit';mgmtPhotoPreview.onclick=async()=>{try{const ok=await window.bkfCropExistingParticipantPhoto(mgmtOldPhoto,mgmtPhotoInput,mgmtPhotoPreview);if(ok)mgmtPhotoInput.dataset.editedExisting='1';}catch(err){toast(err?.message||'Foto lama gagal dibuka.','error')}};}
   document.getElementById('v126MgmtForm').onsubmit=async e=>{
     e.preventDefault();const f=new FormData(e.target),msg=document.getElementById('v126MgmtMsg');msg.textContent='Menyimpan...';
     try{
@@ -5506,7 +5517,7 @@ function managementModal(id,x){
       if(file?.size){
         if(typeof window.v23UploadImage!=='function')throw new Error('Fungsi unggah foto versi terbaru belum tersedia. Muat ulang aplikasi lalu coba lagi.');
         // Nama objek baru untuk setiap penggantian; jangan menimpa URL foto yang sudah pernah dicache.
-        photo=await window.v23UploadImage(file,'management/'+(id||Date.now())+'.jpg');
+        photo=await window.v23UploadImage(file,'management/'+(id||Date.now())+'_'+Date.now()+'.jpg');
         uploadedPhoto=photo;
       }
       const args={p_full_name:String(f.get('name')||'').trim(),p_email:email,p_phone:String(f.get('phone')||'').trim()||null,p_role_code:f.get('role'),p_task:String(f.get('task')||'').trim()||null,p_start_date:f.get('start'),p_end_date:f.get('end')||null,p_photo_url:photo};
@@ -5517,9 +5528,19 @@ function managementModal(id,x){
         try{const ctx=r.error?.context;if(ctx?.json){const j=await ctx.json();if(j?.error)detail=j.error;}}catch(_){}
         throw new Error(detail||fallback);
       };
-      const q=edit&&x?.auth_user_id
-        ? await invokeUserManagement({action:'update_management_account',management_person_id:id,email,password,full_name:args.p_full_name,phone:args.p_phone,role_code:args.p_role_code,task:args.p_task,start_date:args.p_start_date,end_date:args.p_end_date,photo_url:args.p_photo_url},'Data akun pengurus belum berhasil diperbarui.')
-        : (edit?await sb.rpc('management_people_update',{p_id:id,...args}):await sb.rpc('management_people_create',args));
+      const photoOnlyEdit=!!(edit&&x?.auth_user_id&&uploadedPhoto&&!password
+        && args.p_full_name===String(x.full_name||'').trim()
+        && email===String(x.email||'').trim()
+        && args.p_phone===(String(x.phone||'').trim()||null)
+        && args.p_role_code===x.role_code
+        && args.p_task===(String(x.task||'').trim()||null)
+        && args.p_start_date===x.start_date
+        && args.p_end_date===(x.end_date||null));
+      const q=photoOnlyEdit
+        ? await sb.rpc('management_people_update',{p_id:id,...args})
+        : (edit&&x?.auth_user_id
+          ? await invokeUserManagement({action:'update_management_account',management_person_id:id,email,password,full_name:args.p_full_name,phone:args.p_phone,role_code:args.p_role_code,task:args.p_task,start_date:args.p_start_date,end_date:args.p_end_date,photo_url:args.p_photo_url},'Data akun pengurus belum berhasil diperbarui.')
+          : (edit?await sb.rpc('management_people_update',{p_id:id,...args}):await sb.rpc('management_people_create',args)));
       if(q.error)throw q.error;
       let personId=id||q.data?.id||(Array.isArray(q.data)?q.data[0]?.id:null);let authUserId=x?.auth_user_id||null;
       if(!personId&&!edit){const lookup=await sb.from('management_people').select('id,auth_user_id,photo_url').eq('email',email).eq('status','ACTIVE').order('created_at',{ascending:false}).limit(1).maybeSingle();personId=lookup.data?.id||null;authUserId=lookup.data?.auth_user_id||null;}
@@ -5534,18 +5555,10 @@ function managementModal(id,x){
       if(String(f.get('role')||'')==='KETUA' && authUserId && photo){
         const sync=await sb.from('profiles').update({photo_url:photo,updated_at:new Date().toISOString()}).eq('auth_user_id',authUserId);if(sync.error)throw sync.error;
       }
-      let photoCleanupNote='';
-      if(uploadedPhoto&&oldPhoto&&uploadedPhoto!==oldPhoto&&typeof window.bkfCleanupStorageUrlIfUnreferenced==='function'){
-        try{
-          const cleanup=await window.bkfCleanupStorageUrlIfUnreferenced(oldPhoto);
-          if(!cleanup.deleted&&cleanup.reason==='still-referenced')photoCleanupNote=' Foto lama dipertahankan karena masih digunakan data lain.';
-        }catch(cleanErr){
-          console.warn('[BKF PENGURUS FOTO LAMA]',cleanErr);
-          photoCleanupNote=' Data tersimpan, tetapi foto lama belum berhasil dibersihkan.';
-        }
-      }
+      // Foto lama tidak dipindai/dihapus pada jalur simpan. Pemindaian 11 tabel
+      // tetap tersedia melalui Penghapus Foto Yatim dan dijalankan terpisah.
       document.getElementById('v126MgmtModal')?.remove();
-      toast((edit?'Data pengurus diperbarui.':(accountResult?.existing_account?'Akun Pengurus yang sudah ada berhasil ditautkan.':'Pengurus dan akun berhasil didaftarkan.'))+photoCleanupNote,photoCleanupNote?'error':'success');
+      toast(edit?'Data pengurus diperbarui.':(accountResult?.existing_account?'Akun Pengurus yang sudah ada berhasil ditautkan.':'Pengurus dan akun berhasil didaftarkan.'));
       await window.v126RenderPengurus();
     }catch(err){
       if(uploadedPhoto&&typeof window.bkfCleanupStorageUrlIfUnreferenced==='function'){
@@ -5554,6 +5567,8 @@ function managementModal(id,x){
       msg.className='error';msg.textContent=String(err?.message||friendly(err));
     }
   };
+  const mgmtForm=document.getElementById('v126MgmtForm');
+  window.bkfGuardPhotoSave?.(mgmtForm,mgmtForm?.querySelector('button[type=submit],button:not([type])'));
 }
 
 window.v126RenderPengurus=async function(){
@@ -5599,13 +5614,15 @@ window.openInstitutionDataFormV126=async function(id='',createAccount=false){
   <div class="field"><label>Foto Kepala Lembaga</label><input id="v126InstHeadPhoto" type="file" accept="image/*"><div id="v126InstHeadPreview" style="margin-top:6px">${x?.head_photo_url?`<img src="${E(x.head_photo_url)}" style="width:25mm;height:33.3mm;box-sizing:border-box;object-fit:cover;border:1px solid var(--line);border-radius:2mm;display:block" alt="Foto Kepala Lembaga">`:`<div class="photo-placeholder" style="width:25mm;height:33.3mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:2mm">Belum ada foto</div>`}</div></div>
   <button class="btn primary" style="width:100%">${accountMode?'Buatkan Akun':edit?'Simpan Perubahan':'Daftar Lembaga & Buat Akun'}</button><p id="v126InstMsg" class="small"></p></form></div></div>`);
   const form=document.getElementById('v126InstForm');
-  document.getElementById('v126InstHeadPhoto').onchange=e=>{const f=e.target.files?.[0],preview=document.getElementById('v126InstHeadPreview');if(!preview)return;if(!f){preview.innerHTML=x?.head_photo_url?`<img src="${E(x.head_photo_url)}" style="width:25mm;height:33.3mm;box-sizing:border-box;object-fit:cover;border:1px solid var(--line);border-radius:2mm;display:block" alt="Foto Kepala Lembaga">`:'<div class="photo-placeholder" style="width:25mm;height:33.3mm;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:2mm">Belum ada foto</div>';return}form._headFile=f;const url=URL.createObjectURL(f);preview.innerHTML=`<img src="${url}" style="width:25mm;height:33.3mm;box-sizing:border-box;object-fit:cover;border:1px solid var(--line);border-radius:2mm;display:block" alt="Preview Foto Kepala Lembaga">`;};
+  const headInput=document.getElementById('v126InstHeadPhoto'),headPreview=document.getElementById('v126InstHeadPreview');
+  headInput.onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{form._headFile=await window.bkfCropSelectedPhoto(f,headInput,headPreview,'width:25mm;height:33.3mm;box-sizing:border-box;object-fit:cover;border:1px solid var(--line);border-radius:2mm;display:block');}catch(err){headInput.value='';form._headFile=null;toast(err?.message||'Foto gagal diproses.','error')}};
+  if(x?.head_photo_url){headPreview.style.cursor='pointer';headPreview.title='Klik foto untuk mengedit';headPreview.onclick=async()=>{try{const ok=await window.bkfCropExistingParticipantPhoto(x.head_photo_url,headInput,headPreview);if(ok)form._headFile=headInput.files?.[0]||null;}catch(err){toast(err?.message||'Foto lama gagal dibuka.','error')}};}
   form.onsubmit=async e=>{
     e.preventDefault();const f=new FormData(form),msg=document.getElementById('v126InstMsg');msg.textContent='Menyimpan...';
     try{
       const email=String(f.get('email')||'').trim();if(!email)throw new Error('Email login wajib diisi.');const password=accountMode?'12345678':String(f.get('password')||'');if(!edit&&password.length<6)throw new Error('Password awal minimal 6 karakter.');if(edit&&password&&password.length<6)throw new Error('Password baru minimal 6 karakter.');
       let headPhoto=x?.head_photo_url||null;
-      if(form._headFile&&window.bkfUploadImage)headPhoto=await window.bkfUploadImage(form._headFile,'institutions/'+(id||Date.now())+'/head.jpg');
+      if(form._headFile&&window.bkfUploadImage)headPhoto=await window.bkfUploadImage(form._headFile,'institutions/'+(id||Date.now())+'/head_'+Date.now()+'.jpg');
       const payload={code:String(f.get('code')||'').trim()||null,name:String(f.get('name')||'').trim(),head_name:String(f.get('head_name')||'').trim(),email,phone:String(f.get('phone')||'').trim()||null,address:String(f.get('address')||'').trim()||null,village:String(f.get('village')||'').trim()||null,district:String(f.get('district')||'').trim()||null,regency:String(f.get('regency')||'').trim()||null,joined_at:f.get('joined_at')||null,status:f.get('status')||'ACTIVE',head_photo_url:headPhoto};
       let instId=id;
       if(!id){const o=(await sb.from('organizations').select('id').eq('status','ACTIVE').order('created_at',{ascending:true}).limit(1).maybeSingle()).data;if(!o)throw new Error('Organisasi aktif belum tersedia.');payload.organization_id=o.id;if(!payload.code)payload.code='LMB-'+crypto.randomUUID().slice(0,8).toUpperCase();const q=await sb.from('institutions').insert(payload).select('id').single();if(q.error)throw q.error;instId=q.data.id;}
@@ -5622,6 +5639,7 @@ window.openInstitutionDataFormV126=async function(id='',createAccount=false){
       document.getElementById('v126InstModal')?.remove();toast(accountMode?'Akun lembaga berhasil dibuat.':edit?'Data lembaga diperbarui.':'Lembaga dan akun berhasil didaftarkan.');await window.v126RenderInstitutions();if(edit&&window.refreshActiveInstitutionProfile){await window.refreshActiveInstitutionProfile();if(window.openInstitutionSection)await window.openInstitutionSection('profile');}
     }catch(err){msg.className='error';msg.textContent=friendly(err)}
   };
+  window.bkfGuardPhotoSave?.(form,form.querySelector('button[type=submit],button:not([type])'));
 };
 window.v126RenderInstitutions=async function(){
   const host=document.getElementById('v126UsersContent');if(!host)return;
@@ -6212,7 +6230,7 @@ const toast=(m,t='success')=>window.v12Toast?window.v12Toast(m,t):window.bkAlert
 const roleMenus={
  KETUA:new Set(menu.map(x=>x[0])),
  SEKRETARIS:new Set(['home','activities','exams','pengujian','graduation','secretariat','distribution','reports','notifications','management','institutions','organization','album','governance','settings']),
- BENDAHARA:new Set(['home','payments','finance','distribution','reports','notifications','management','institutions','organization','album','governance']),
+ BENDAHARA:new Set(['home','payments','finance','graduation','distribution','reports','notifications','management','institutions','organization','album','governance']),
  ANGGOTA:new Set(['home','exams','graduation','reports','notifications','management','institutions','organization','album','governance']),
  OPERATOR:new Set(['home','activities','exams','graduation','finance','distribution','reports','notifications','institutions','organization','album','governance'])
 };
@@ -6221,12 +6239,12 @@ const actionRoles={
  'exam.view':new Set(['KETUA','SEKRETARIS','ANGGOTA','OPERATOR']),'exam.manage':new Set(['KETUA','SEKRETARIS']),
  'exam.participant.register':new Set(['KETUA','SEKRETARIS','OPERATOR']),'exam.participant.edit':new Set(['KETUA','SEKRETARIS','OPERATOR']),
  'exam.remedial.manage':new Set(['KETUA','SEKRETARIS','ANGGOTA']),'exam.finalize':new Set(['KETUA','SEKRETARIS']),'exam.lock':new Set(['KETUA']),
- 'graduation.view':new Set(['KETUA','SEKRETARIS','ANGGOTA','OPERATOR']),'graduation.manage':new Set(['KETUA','SEKRETARIS']),
+ 'graduation.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),'graduation.manage':new Set(['KETUA','SEKRETARIS']),
  'graduation.participant.register':new Set(['KETUA','SEKRETARIS','OPERATOR']),'graduation.participant.edit':new Set(['KETUA','SEKRETARIS','OPERATOR']),
  'finance.view':new Set(['KETUA','BENDAHARA','OPERATOR']),'finance.manage':new Set(['KETUA','BENDAHARA']),'finance.approve':new Set(['KETUA']),
  'secretariat.view':new Set(['KETUA','SEKRETARIS','ANGGOTA']),'distribution.view':new Set(['KETUA','SEKRETARIS','ANGGOTA','OPERATOR']),'distribution.manage':new Set(['KETUA','BENDAHARA']),
  'report.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),'management.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA']),'management.manage':new Set(['KETUA','SEKRETARIS']),
- 'institution.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),'institution.manage':new Set(['KETUA','OPERATOR']),
+ 'institution.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),'institution.manage':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),
  'org.view':new Set(['KETUA','SEKRETARIS','BENDAHARA','ANGGOTA','OPERATOR']),'org.manage':new Set(['KETUA','SEKRETARIS']),
  'settings.manage':new Set(['KETUA']),'audit.view':new Set(['KETUA','SEKRETARIS'])
 };
@@ -6829,7 +6847,7 @@ window.showMemoryAlbum=async function(eventId=''){
  }catch(e){console.error('[BKF ALBUM]',e);rendered=empty('Album Kenangan','Data album gagal dimuat: '+(e?.message||String(e)));box.innerHTML=rendered}
  const makeDoc=async(mode='view')=>{
   const busy=typeof window.bkfBusyShow==='function'&&typeof window.bkfBusyHide==='function';if(busy)window.bkfBusyShow(mode==='view'?'Menyiapkan Preview Album Kenangan...':mode==='print'?'Menyiapkan Cetak Album Kenangan...':'Menyiapkan Simpan PDF...');
-  try{const albumCss=`@page{size:165mm 215.9mm;margin:0}html,body{margin:0;padding:0;background:#fff!important;font-family:Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;break-after:page;page-break-after:always;background:#fff}.bkf-album-leaf:last-child{break-after:auto;page-break-after:auto}.bkf-album-page-title{text-align:center;font-size:11pt;font-weight:800;line-height:1.2;margin:0 0 4mm}.bkf-album-chair-row{display:flex;justify-content:center;align-items:flex-start;margin-bottom:4mm;width:100%}.bkf-album-chair-row .bkf-album-person-card{box-sizing:border-box;width:calc((100% - 9mm)/4);flex:0 0 calc((100% - 9mm)/4)}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid #aaa;border-radius:2mm}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid #aaa;background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.participant-leaf{padding-top:8mm}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm;height:34mm}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}@media print{.bkf-album-card-photo,.bkf-album-participant-photo img{filter:grayscale(100%)}}`;const docHtml='<!doctype html><html><head><meta charset="utf-8"><title>Album Kenangan</title><style>'+albumCss+'</style></head><body><div class="bkf-album-print-book">'+rendered+'</div></body></html>';if(mode==='view'||mode==='print'){const albumPdfHtml=docHtml.replace(/<img\b/gi,'<img crossorigin=\"anonymous\"');await window.bkfDocumentViewerV183(albumPdfHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait',grayscaleImages:true,grayscaleSelector:'.bkf-album-card-photo,.bkf-album-participant-photo img'})}else{await window.bkfPrintDocumentV183(docHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait'})}}catch(e){console.error('[BKF ALBUM ACTION]',e);toast('Album belum dapat diproses: '+(e?.message||e),'error')}finally{if(busy)window.bkfBusyHide()}
+  try{const albumCss=`@page{size:165mm 215.9mm;margin:0}html,body{margin:0;padding:0;background:#fff!important;font-family:Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;break-after:page;page-break-after:always;background:#fff}.bkf-album-leaf:last-child{break-after:auto;page-break-after:auto}.bkf-album-page-title{text-align:center;font-size:11pt;font-weight:800;line-height:1.2;margin:0 0 4mm}.bkf-album-chair-row{display:flex;justify-content:center;align-items:flex-start;margin-bottom:4mm;width:100%}.bkf-album-chair-row .bkf-album-person-card{box-sizing:border-box;width:calc((100% - 9mm)/4);flex:0 0 calc((100% - 9mm)/4)}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid #aaa;border-radius:2mm}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid #aaa;background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.participant-leaf{padding-top:8mm}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm;height:34mm}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}@media print{.bkf-album-card-photo,.bkf-album-participant-photo img{filter:grayscale(100%)}}`;const docHtml='<!doctype html><html><head><meta charset="utf-8"><title>Album Kenangan</title><style>'+albumCss+'</style></head><body><div class="bkf-album-print-book">'+rendered+'</div></body></html>';if(mode==='view'||mode==='print'){const albumPdfHtml=docHtml.replace(/<img\b/gi,'<img crossorigin=\"anonymous\"');await window.bkfDocumentViewerV183(albumPdfHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait',grayscaleImages:true,grayscaleSelector:'.bkf-album-card-photo,.bkf-album-participant-photo img',pdfOverrideCss:'@media screen{.bkf-album-print-book{width:165mm!important;margin:0 auto!important}.bkf-album-leaf{box-sizing:border-box!important;width:165mm!important;min-width:165mm!important;height:215.9mm!important;min-height:215.9mm!important;padding:8mm 10mm 8mm!important;margin:0!important;overflow:visible!important}.bkf-album-card-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.bkf-album-chair-row .bkf-album-person-card{width:calc((100% - 9mm)/4)!important;flex:0 0 calc((100% - 9mm)/4)!important}.bkf-album-participant{grid-template-columns:27mm minmax(0,1fr)!important;gap:4mm!important;min-height:35mm!important}.bkf-album-participant-photo{width:27mm!important}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm!important;height:34mm!important}.bkf-album-card-photo{width:25mm!important;height:33.3mm!important;object-fit:cover!important;object-position:center!important}.bkf-album-pdata{font-size:8.4pt!important}.bkf-album-pdata strong{font-size:10.2pt!important}}'})}else{await window.bkfPrintDocumentV183(docHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait'})}}catch(e){console.error('[BKF ALBUM ACTION]',e);toast('Album belum dapat diproses: '+(e?.message||e),'error')}finally{if(busy)window.bkfBusyHide()}
  };
  document.getElementById('bkfAlbumViewFinal').onclick=()=>makeDoc('view');
  // Tombol Cetak membuka dokumen yang sama dengan Preview. Tombol Cetak di
@@ -7343,7 +7361,7 @@ async function makePdf(html,title,opt={},sourceDoc=null){
  // Mesin raster khusus: hanya lembar eksplisit (kartu/foto/album) dan
  // membagi dokumen panjang menjadi beberapa halaman tanpa mengecilkan seluruh
  // dokumen menjadi satu halaman. Preview yang sudah tampil tetap menjadi sumber.
- let iframe=null,doc=sourceDoc,restorePreviewStyles=[],restoreImageSources=[];
+ let iframe=null,doc=sourceDoc,restorePreviewStyles=[],restoreImageSources=[],pdfOverrideStyle=null;
  const size=opt.pdfSize||[210,297],orientation=opt.pdfOrientation||'portrait';
  const pageWidthMm=Number(size[0])||210,pageHeightMm=Number(size[1])||297;
  // Margin is an actual PDF layout constraint, not just @page CSS. Apply only
@@ -7363,7 +7381,17 @@ async function makePdf(html,title,opt={},sourceDoc=null){
   }
   if(!doc?.body)throw new Error('Dokumen tidak tersedia');
   if(opt.qr&&!sourceDoc)await renderQr(doc);
-  if(!sourceDoc)await waitImages(doc);
+  // Pastikan seluruh foto siap sebelum rasterisasi, termasuk saat memakai
+  // dokumen Preview yang sudah terbuka.
+  await waitImages(doc);
+  // Dokumen khusus dapat meminta aturan tata letak PDF yang tetap, tanpa
+  // mengubah tampilan Preview responsif di layar ponsel.
+  if(opt.pdfOverrideCss){
+   pdfOverrideStyle=doc.createElement('style');
+   pdfOverrideStyle.setAttribute('data-bkf-pdf-override','1');
+   pdfOverrideStyle.textContent=String(opt.pdfOverrideCss);
+   (doc.head||doc.documentElement).appendChild(pdfOverrideStyle);
+  }
   // Opsi khusus dokumen tertentu: ubah piksel foto hanya saat membuat PDF.
   // Sumber gambar asli dipulihkan sesudah proses sehingga preview dan data asli tetap berwarna.
   if(opt.grayscaleImages){
@@ -7443,6 +7471,7 @@ async function makePdf(html,title,opt={},sourceDoc=null){
  }finally{
   for(const item of restoreImageSources){if(item.src===null)item.img.removeAttribute('src');else item.img.setAttribute('src',item.src)}
   for(const item of restorePreviewStyles){if(item.style===null)item.el.removeAttribute('style');else item.el.setAttribute('style',item.style)}
+  if(pdfOverrideStyle)pdfOverrideStyle.remove();
   if(iframe)iframe.remove();
  }
 }
@@ -9287,18 +9316,55 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
   const photo=row?.head_photo_url?`<img src="${esc(row.head_photo_url)}" style="width:90px;height:120px;object-fit:cover;border-radius:8px">`:'<div class="photo-placeholder" style="width:90px;height:120px;display:flex;align-items:center;justify-content:center">Belum ada foto</div>';
   document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="instModal"><div class="modal-sheet"><div class="row"><h3>${id?'Edit Lembaga':'Tambah Lembaga'}</h3><button type="button" class="btn secondary" onclick="document.getElementById('instModal')?.remove()">Tutup</button></div><form id="instForm"><div class="grid grid2"><div class="field"><label>Nama Lembaga *</label><input name="name" required value="${esc(row?.name||'')}"></div><div class="field"><label>Nama Kepala/Operator</label><input name="head_name" value="${esc(row?.head_name||'')}"></div></div><div class="grid grid2"><div class="field"><label>Nomor Telepon</label><input name="phone" value="${esc(row?.phone||'')}"></div><div class="field"><label>Email</label><input name="email" type="email" value="${esc(row?.email||'')}"></div></div><div class="field"><label>Alamat</label><textarea name="address" rows="2">${esc(row?.address||'')}</textarea></div><div class="grid grid3"><div class="field"><label>Desa/Kelurahan</label><input name="village" value="${esc(row?.village||'')}"></div><div class="field"><label>Kecamatan</label><input name="district" value="${esc(row?.district||'')}"></div><div class="field"><label>Kabupaten/Kota</label><input name="regency" value="${esc(row?.regency||'')}"></div></div>${id?`<div class="field"><label>Status</label><select name="status"><option value="ACTIVE" ${row.status==='ACTIVE'?'selected':''}>Aktif</option><option value="INACTIVE" ${row.status==='INACTIVE'?'selected':''}>Tidak Aktif</option></select></div>`:''}<div class="field"><label>Foto Kepala Lembaga</label><input id="instPhoto" type="file" accept="image/*"><div id="instPreview" style="margin-top:8px">${photo}</div></div><button class="btn primary" style="width:100%">Simpan</button><p id="instMsg" class="small"></p></form></div></div>`);
   const form=document.getElementById('instForm');form._photoFile=null;
-  document.getElementById('instPhoto').onchange=e=>{const f=e.target.files?.[0];if(!f)return;form._photoFile=f;document.getElementById('instPreview').innerHTML=`<img src="${URL.createObjectURL(f)}" style="width:90px;height:120px;object-fit:cover;border-radius:8px">`;};
+  const instPhotoInput=document.getElementById('instPhoto'),instPhotoPreview=document.getElementById('instPreview');
+  instPhotoInput.onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{form._photoFile=await window.bkfCropSelectedPhoto(f,instPhotoInput,instPhotoPreview,'width:90px;height:120px;object-fit:cover;border-radius:8px');}catch(err){instPhotoInput.value='';form._photoFile=null;window.v12Toast?.(err?.message||'Foto gagal diproses.','error')}};
+  if(row?.head_photo_url){instPhotoPreview.style.cursor='pointer';instPhotoPreview.title='Klik foto untuk mengedit';instPhotoPreview.onclick=async()=>{try{const ok=await window.bkfCropExistingParticipantPhoto(row.head_photo_url,instPhotoInput,instPhotoPreview);if(ok)form._photoFile=instPhotoInput.files?.[0]||null;}catch(err){window.v12Toast?.(err?.message||'Foto lama gagal dibuka.','error')}};}
   form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form),msg=document.getElementById('instMsg');msg.textContent='Menyimpan...';try{
    const payload={name:String(fd.get('name')||'').trim(),head_name:String(fd.get('head_name')||'').trim()||null,phone:String(fd.get('phone')||'').trim()||null,email:String(fd.get('email')||'').trim()||null,address:String(fd.get('address')||'').trim()||null,village:String(fd.get('village')||'').trim()||null,district:String(fd.get('district')||'').trim()||null,regency:String(fd.get('regency')||'').trim()||null};let iid=id;
    if(id){payload.status=fd.get('status')||row.status;const u=await sb.from('institutions').update(payload).eq('id',id);if(u.error)throw u.error;}else{let orgId=state.profile?.organization_id||window.__SIMFAQ_ACTIVE_ORG_ID__||null;if(orgId){const oq=await sb.from('organizations').select('id').eq('id',orgId).eq('status','ACTIVE').maybeSingle();if(oq.error)throw oq.error;if(!oq.data)orgId=null;}if(!orgId){const uid=state.profile?.id;if(!uid)throw new Error('Profil akun belum tersedia untuk menentukan organisasi.');const rq=await sb.from('user_roles').select('organization_id').eq('user_id',uid).eq('status','ACTIVE').not('organization_id','is',null).limit(50);if(rq.error)throw rq.error;const orgIds=[...new Set((rq.data||[]).map(x=>x.organization_id).filter(Boolean))];if(orgIds.length!==1)throw new Error(orgIds.length?'Organisasi akun lebih dari satu. Pilih organisasi aktif terlebih dahulu sebelum menambah lembaga.':'Akun belum terhubung ke organisasi aktif.');orgId=orgIds[0];const oq=await sb.from('organizations').select('id').eq('id',orgId).eq('status','ACTIVE').maybeSingle();if(oq.error)throw oq.error;if(!oq.data)throw new Error('Organisasi akun tidak aktif atau tidak ditemukan.');}const ins=await sb.from('institutions').insert({...payload,organization_id:orgId,code:'TPQ-'+crypto.randomUUID().slice(0,8).toUpperCase(),status:'ACTIVE'}).select('id').single();if(ins.error)throw ins.error;iid=ins.data.id;}
    if(form._photoFile){if(!window.bkfUploadImage)throw new Error('Fungsi unggah foto belum tersedia.');const url=await window.bkfUploadImage(form._photoFile,'institutions/'+iid+'/head_'+Date.now()+'.jpg');const u=await sb.from('institutions').update({head_photo_url:url}).eq('id',iid);if(u.error)throw u.error;}
    document.getElementById('instModal')?.remove();window.v12Toast?.(id?'Data lembaga berhasil diperbarui.':'Lembaga berhasil ditambahkan.');await showInstitutions();
   }catch(err){msg.className='error';msg.textContent=window.friendlyError?window.friendlyError(err):(err.message||String(err));}};
+  window.bkfGuardPhotoSave?.(form,form.querySelector('button[type=submit],button:not([type])'));
  };
 })();
 
 </script>
 \n<!-- V662: lapisan desain final; mengatasi override CSS lama tanpa mengubah fungsi aplikasi. -->
+<!-- V676: akses Pengurus profil lembaga + edit foto peserta Wisuda saja. -->
+<!-- V675: tombol simpan pada form edit foto dikunci selama proses penyimpanan untuk mencegah klik ganda. -->
+
+
+<script id="v675-photo-save-double-click-guard">
+(function(){
+  if(window.bkfGuardPhotoSave)return;
+  window.bkfGuardPhotoSave=function(form,button){
+    if(!form||!button||form.dataset.bkfPhotoSaveGuard==='1')return;
+    const original=form.onsubmit;
+    if(typeof original!=='function')return;
+    const label=String(button.textContent||'Simpan Perubahan').trim()||'Simpan Perubahan';
+    form.dataset.bkfPhotoSaveGuard='1';
+    form.onsubmit=async function(event){
+      if(form.dataset.bkfPhotoSaving==='1'){
+        event.preventDefault();event.stopImmediatePropagation();return false;
+      }
+      form.dataset.bkfPhotoSaving='1';
+      button.disabled=true;
+      button.textContent='Menyimpan…';
+      button.setAttribute('aria-busy','true');
+      try{return await original.call(this,event)}
+      finally{
+        delete form.dataset.bkfPhotoSaving;
+        if(form.isConnected&&button.isConnected){
+          button.disabled=false;
+          button.textContent=label;
+          button.removeAttribute('aria-busy');
+        }
+      }
+    };
+  };
+})();
+</script>
 
 </body>
 </html>
@@ -9514,3 +9580,74 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
 
 
 <!-- V637 remedial examiner access patch -->
+
+
+<!-- V670: editor crop foto; V672 memperluas crop foto kepala lembaga dan pengurus; V674 menambah kontrol kecerahan. -->
+<script id="v670-participant-photo-editor">
+(function(){
+  if(window.bkfOpenParticipantPhotoCrop)return;
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.bkfOpenParticipantPhotoCrop=function(file){
+    return new Promise((resolve,reject)=>{
+      if(!file||!file.size){resolve(null);return}
+      if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')){reject(new Error('Gunakan foto JPG, PNG, atau WebP.'));return}
+      if(file.size>15*1024*1024){reject(new Error('Ukuran foto asli maksimal 15 MB sebelum dipotong.'));return}
+      const reader=new FileReader();
+      reader.onerror=()=>reject(new Error('Foto tidak dapat dibaca oleh browser.'));
+      reader.onload=()=>{
+        const img=new Image();img.onerror=()=>reject(new Error('Format atau isi foto tidak dapat dibuka.'));img.onload=()=>openEditor(img);
+        img.src=String(reader.result||'');
+      };
+      reader.readAsDataURL(file);
+      function openEditor(img){
+        const W=270,H=360,OUT_W=720,OUT_H=960;
+        const overlay=document.createElement('div');overlay.className='backdrop';overlay.id='bkfParticipantCropModal';
+        overlay.style.cssText='z-index:10050;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';
+        overlay.innerHTML=`<div class="modal-sheet" style="width:min(100%,460px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box"><div class="row" style="align-items:center;justify-content:space-between"><div><h3 style="margin:0">Atur Foto</h3><div class="small muted">Geser foto dan atur pembesaran.</div></div><button type="button" class="btn secondary" data-crop-cancel>Tutup</button></div><div style="display:flex;justify-content:center;margin:14px 0"><canvas width="${W}" height="${H}" style="width:min(100%,270px);height:auto;aspect-ratio:3/4;background:#222;border-radius:10px;touch-action:none;cursor:move"></canvas></div><div class="field"><label for="bkfCropZoom">Perbesar / perkecil</label><input id="bkfCropZoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%"></div><div class="field" style="margin-top:10px"><label for="bkfCropBrightness">Kecerahan <span data-crop-brightness-value>0</span></label><input id="bkfCropBrightness" type="range" min="-100" max="100" step="1" value="0" style="width:100%"><div class="row" style="justify-content:space-between"><span class="small muted">Lebih gelap</span><span class="small muted">Lebih terang</span></div></div><div class="small muted">Area di dalam bingkai akan menjadi foto akhir dengan rasio 3:4. Kecerahan akan diterapkan pada foto yang disimpan.</div><div class="row" style="position:sticky;bottom:0;justify-content:flex-end;margin-top:14px;padding:10px 0 2px;gap:8px;background:var(--card, #fff);z-index:2"><button type="button" class="btn secondary" data-crop-cancel>Batal</button><button type="button" class="btn primary" data-crop-apply>Gunakan Foto Ini</button></div><p class="small" data-crop-status></p></div>`;
+        document.body.appendChild(overlay);
+        const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d'),zoom=overlay.querySelector('#bkfCropZoom'),brightness=overlay.querySelector('#bkfCropBrightness'),brightnessValue=overlay.querySelector('[data-crop-brightness-value]'),status=overlay.querySelector('[data-crop-status]');
+        if(!ctx){overlay.remove();reject(new Error('Canvas tidak tersedia pada browser ini.'));return}
+        const base=Math.max(W/img.naturalWidth,H/img.naturalHeight),minX=()=>W-img.naturalWidth*base*Number(zoom.value),minY=()=>H-img.naturalHeight*base*Number(zoom.value);
+        let x=(W-img.naturalWidth*base)/2,y=(H-img.naturalHeight*base)/2,drag=null,settled=false;
+        function clamp(){const sw=img.naturalWidth*base*Number(zoom.value),sh=img.naturalHeight*base*Number(zoom.value);x=Math.min(0,Math.max(W-sw,x));y=Math.min(0,Math.max(H-sh,y))}
+        function draw(){clamp();ctx.clearRect(0,0,W,H);ctx.fillStyle='#222';ctx.fillRect(0,0,W,H);const z=base*Number(zoom.value);ctx.filter='brightness('+Math.max(0,100+Number(brightness.value))+'%)';ctx.drawImage(img,x,y,img.naturalWidth*z,img.naturalHeight*z);ctx.filter='none';brightnessValue.textContent=(Number(brightness.value)>0?'+':'')+brightness.value}
+        function finish(value){if(settled)return;settled=true;overlay.remove();resolve(value)}
+        overlay.querySelectorAll('[data-crop-cancel]').forEach(b=>b.onclick=()=>finish(null));
+        overlay.addEventListener('click',e=>{if(e.target===overlay)finish(null)});
+        zoom.oninput=draw;brightness.oninput=draw;
+        canvas.addEventListener('pointerdown',e=>{drag={px:e.clientX,py:e.clientY,x,y};canvas.setPointerCapture?.(e.pointerId)});
+        canvas.addEventListener('pointermove',e=>{if(!drag)return;const r=canvas.getBoundingClientRect();x=drag.x+(e.clientX-drag.px)*(W/r.width);y=drag.y+(e.clientY-drag.py)*(H/r.height);draw()});
+        ['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));
+        overlay.querySelector('[data-crop-apply]').onclick=async()=>{try{status.textContent='Memproses foto...';const out=document.createElement('canvas');out.width=OUT_W;out.height=OUT_H;const ox=out.getContext('2d');if(!ox)throw new Error('Canvas hasil tidak tersedia.');ox.fillStyle='#fff';ox.fillRect(0,0,OUT_W,OUT_H);const scale=OUT_W/W,z=base*Number(zoom.value);ox.filter='brightness('+Math.max(0,100+Number(brightness.value))+'%)';ox.drawImage(img,x*scale,y*scale,img.naturalWidth*z*scale,img.naturalHeight*z*scale);ox.filter='none';const blob=await new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(new Error('Gagal membuat foto hasil crop.')),'image/jpeg',0.88));if(!blob.size)throw new Error('Hasil crop kosong.');if(blob.size>5*1024*1024)throw new Error('Hasil foto masih lebih dari 5 MB. Atur ulang atau pilih foto yang lebih kecil.');const name=(file.name||'foto-peserta').replace(/\.[^.]+$/,'')+'_crop.jpg';finish(new File([blob],name,{type:'image/jpeg',lastModified:Date.now()}))}catch(err){status.textContent=err?.message||'Pemrosesan foto gagal.'}};
+        draw();
+      }
+    });
+  };
+  // Membuka foto lama dari URL Storage sebagai File agar memakai editor crop yang sama.
+  window.bkfCropSelectedPhoto=async function(file,input,preview,style){
+    if(!file||!input||!preview)throw new Error('Form foto belum lengkap.');
+    const cropped=await window.bkfOpenParticipantPhotoCrop(file);
+    if(!cropped)return null;
+    const dt=new DataTransfer();dt.items.add(cropped);input.files=dt.files;
+    const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Pratinjau foto hasil crop tidak dapat dibuat.'));r.readAsDataURL(cropped)});
+    preview.innerHTML=`<img src="${dataUrl}" alt="Foto hasil crop" style="${style||'width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc'}"><div class="small muted">Foto hasil crop siap disimpan.</div>`;
+    return cropped;
+  };
+  window.bkfCropExistingParticipantPhoto=async function(url,input,preview){
+    if(!url)throw new Error('Alamat foto lama tidak tersedia.');
+    if(!input||!preview)throw new Error('Form foto peserta tidak lengkap.');
+    const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store'});
+    if(!response.ok)throw new Error('Foto lama tidak dapat diunduh dari penyimpanan (HTTP '+response.status+').');
+    const blob=await response.blob();
+    if(!/^image\/(jpeg|png|webp)$/i.test(blob.type||''))throw new Error('Foto lama bukan JPG, PNG, atau WebP yang didukung.');
+    if(blob.size>15*1024*1024)throw new Error('Ukuran foto lama lebih dari 15 MB.');
+    const source=new File([blob],'foto-peserta-lama.'+({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[blob.type]||'jpg'),{type:blob.type,lastModified:Date.now()});
+    const cropped=await window.bkfOpenParticipantPhotoCrop(source);
+    if(!cropped)return false;
+    const dt=new DataTransfer();dt.items.add(cropped);input.files=dt.files;
+    const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Pratinjau foto hasil crop tidak dapat dibuat.'));r.readAsDataURL(cropped)});
+    preview.innerHTML=`<img src="${dataUrl}" alt="Foto hasil crop" style="width:90px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #ccc"><div class="small muted">Foto lama berhasil diedit. Tekan Simpan Perubahan untuk menyimpan hasilnya.</div>`;
+    return true;
+  };
+})();
+</script>
