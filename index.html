@@ -323,6 +323,20 @@ html[data-bkf-theme-mode="light"] .secondary{color:var(--bkf-theme-accent-dark)!
 
 
 
+<style id="v678-graduation-card-mobile-actions">
+/* V678: Pada layar kecil, tombol aksi kartu Wisuda berada di bawah identitas dan tidak menimpa teks. */
+@media (max-width: 640px){
+  #v40GradList .list-item > div:first-child{display:grid!important;grid-template-columns:64px minmax(0,1fr)!important;column-gap:12px!important;row-gap:8px!important;align-items:start!important}
+  #v40GradList .list-item > div:first-child > :first-child{grid-column:1!important;grid-row:1!important}
+  #v40GradList .list-item > div:first-child > :last-child{grid-column:2!important;min-width:0!important;width:100%!important}
+  #v40GradList .list-item .row{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;width:100%!important}
+  #v40GradList .list-item .row > div:first-child{width:100%!important;min-width:0!important;flex:0 0 auto!important}
+  #v40GradList .list-item .row strong{display:block!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.25!important}
+  #v40GradList .list-item .compact-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))!important;gap:6px!important;width:100%!important;margin:5px 0 2px!important}
+  #v40GradList .list-item .compact-actions .btn{width:100%!important;min-width:0!important;min-height:36px!important;padding:6px 4px!important;font-size:12px!important;white-space:nowrap!important}
+  #v40GradList .list-item .small{overflow-wrap:anywhere}
+}
+</style>
 </head><body><div id="app"></div><!-- V238: Loader aturan ujian memuat rincian rule sekali, bukan query detail per tahap. -->
 <script id="bk-supabase-loader">
 window.BKF_CONFIG={supabaseUrl:'https://yhxetkdsuogbehxnarhk.supabase.co',supabasePublishableKey:'sb_publishable_ZnikYPnzJtTD_H8wUq2aiw_4hecYQW_'};
@@ -3692,7 +3706,24 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
       if(ha!==hb)return ha?-1:1;
       return String(a.name||'').localeCompare(String(b.name||''),'id',{numeric:true,sensitivity:'base'});
     });
-    list.innerHTML=rows.length?rows.map(x=>`<div class="list-item"><div class="row"><div><strong>${E(x.graduation_order?x.graduation_order+'. ':'')}${E(x.name)}</strong><div class="small muted">${E(x.institution)} · ${x.source==='SPECIAL'?'Daftar wisuda':'Dari Tashih'}</div></div><div class="compact-actions">${canAction('graduation.participant.edit')?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit</button>`:(Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()))?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit Foto</button>`:'')}${canGradManage()?`<button class="btn secondary" onclick="editGraduationNumberV40('${x.id}','${E(x.graduation_order||'')}')">Nomor</button><button class="btn danger" onclick="deleteGraduationParticipantV504('${x.id}')">Hapus</button>`:''}</div></div><div class="small">NIS: ${E(x.nis||'-')} · Motto: ${E(x.motto||'-')}</div></div>`).join(''):'<div class="empty">Belum ada peserta wisuda.</div>';
+    // V677: ambil foto seluruh peserta secara batch agar setiap kartu menampilkan foto yang tepat tanpa query per peserta.
+    const gradMediaIds=[...new Set(rows.map(x=>x.media_id).filter(Boolean))];
+    const gradMediaRows=[];
+    for(let i=0;i<gradMediaIds.length;i+=200){
+      const mq=await sb.from('participant_media').select('id,storage_path').in('id',gradMediaIds.slice(i,i+200));
+      if(mq.error)throw mq.error;
+      gradMediaRows.push(...(mq.data||[]));
+    }
+    const gradPhotoByMedia=new Map(gradMediaRows.map(m=>{
+      const path=String(m.storage_path||'').trim();
+      const url=/^https?:\/\//i.test(path)?path:(path?sb.storage.from('bkfuspaq-media').getPublicUrl(path).data?.publicUrl||'':'');
+      return [m.id,url];
+    }));
+    list.innerHTML=rows.length?rows.map(x=>{
+      const photoUrl=gradPhotoByMedia.get(x.media_id)||'';
+      const photo=photoUrl?`<img src="${E(photoUrl)}" alt="Foto ${E(x.name||'peserta')}" loading="lazy" style="width:64px;height:82px;object-fit:cover;object-position:center;border-radius:9px;border:1px solid #d7e0da;background:#f4f7f5;flex:0 0 64px">`:`<div aria-label="Foto belum tersedia" style="width:64px;height:82px;display:grid;place-items:center;text-align:center;font-size:10px;color:#78857d;border:1px dashed #c5d0c8;border-radius:9px;background:#f7faf8;flex:0 0 64px">Belum ada<br>foto</div>`;
+      return `<div class="list-item"><div style="display:flex;align-items:flex-start;gap:12px;min-width:0">${photo}<div style="flex:1;min-width:0"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>${E(x.graduation_order?x.graduation_order+'. ':'')}${E(x.name)}</strong><div class="small muted">${E(x.institution)} · ${x.source==='SPECIAL'?'Daftar wisuda':'Dari Tashih'}</div></div><div class="compact-actions">${canAction('graduation.participant.edit')?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit</button>`:(Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()))?`<button class="btn secondary" onclick="editGraduationParticipant('${x.id}')">Edit Foto</button>`:'')}${canGradManage()?`<button class="btn secondary" onclick="editGraduationNumberV40('${x.id}','${E(x.graduation_order||'')}')">Nomor</button><button class="btn danger" onclick="deleteGraduationParticipantV504('${x.id}')">Hapus</button>`:''}</div></div><div class="small">NIS: ${E(x.nis||'-')} · Motto: ${E(x.motto||'-')}</div></div></div></div>`;
+    }).join(''):'<div class="empty">Belum ada peserta wisuda.</div>';
   };
   // V527: hapus peserta dan bersihkan foto hanya jika tidak ada referensi lain.
   window.deleteGraduationParticipantV504=async function(id){
