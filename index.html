@@ -38,6 +38,7 @@
 <!-- V172: legacy Panel Penguji runtime removed; standalone Pengujian retained. -->
 <!-- BK-FUSPAQ-NU V492: Tambah form kelola Tugas Panitia dan Publikasi Kegiatan; keamanan tabel aktivitas dikunci lewat migration Supabase terpisah. Baseline V491. -->
 <!DOCTYPE html>
+<!-- SIMFAQ V684: perbaikan loading PDF, percepatan raster, dan sinkronisasi preview/halaman PDF. -->
 <!-- BK-FUSPAQ-NU V481: Tombol dan mode edit Aturan Ujian & Wisuda; revisi aturan tetap berversi, biaya tetap terkendali. Baseline V480. -->
 
 <html><head>
@@ -3513,9 +3514,13 @@ window.__showActivitiesCore=async function(){
 
   // V386: Cetak Foto Peserta Wisuda — khusus KETUA/SEKRETARIS.
   window.openGraduationPhotoPrintV386=async function(eventId=''){
+    const menuButton=document.getElementById('v40CetakFotoBtn');if(menuButton)menuButton.disabled=true;
+    if(typeof window.bkfBusyShow==='function')window.bkfBusyShow('Membuka fitur Cetak Foto Peserta...');
+    try{
     const roles=Array.isArray(state?.roles)?state.roles.map(r=>String(r).toUpperCase()):[];
     if(!roles.some(r=>r==='KETUA'||r==='SEKRETARIS')){toast('Fitur Cetak Foto Peserta hanya untuk Ketua dan Sekretaris.','error');return}
     if(!eventId){toast('Belum ada acara wisuda aktif.','error');return}
+    if(typeof window.bkfBusyUpdate==='function')window.bkfBusyUpdate('Memuat daftar lembaga...');
     const iq=await sb.from('institutions').select('id,name').order('name');
     if(iq.error){toast(err(iq.error),'error');return}
     const insts=(iq.data||[]).filter(x=>x?.id);
@@ -3524,16 +3529,19 @@ window.__showActivitiesCore=async function(){
     document.getElementById('gradPhotoPrintPreview').onclick=async()=>{
       const btn=document.getElementById('gradPhotoPrintPreview'),msg=document.getElementById('gradPhotoPrintMsg'),institutionId=document.getElementById('gradPhotoPrintInst')?.value||'';
       btn.disabled=true;msg.textContent='Menyiapkan foto peserta...';
+      if(typeof window.bkfBusyShow==='function')window.bkfBusyShow('Mengambil data peserta wisuda...');
       try{
         const rq=await sb.from('graduation_registrations').select('id,institution_id').eq('graduation_event_id',eventId);
         if(rq.error)throw rq.error;
         const regs=rq.data||[];const regMap=new Map(regs.map(r=>[r.id,r.institution_id]));
         const regIds=regs.map(r=>r.id).filter(Boolean);
+        if(typeof window.bkfBusyUpdate==='function')window.bkfBusyUpdate('Memuat data dan foto peserta...');
         const pq=regIds.length?await sb.from('graduation_participants').select('id,name,nis,graduation_order,status,registration_id,media_id').in('registration_id',regIds).order('graduation_order',{ascending:true,nullsFirst:false}):{data:[],error:null};
         if(pq.error)throw pq.error;
         let participants=(pq.data||[]).filter(p=>String(p.status||'').toUpperCase()!=='CANCELLED').map(p=>({...p,institution_id:regMap.get(p.registration_id)||null}));
         if(institutionId)participants=participants.filter(p=>p.institution_id===institutionId);
         const mediaIds=[...new Set(participants.map(p=>p.media_id).filter(Boolean))];
+        if(typeof window.bkfBusyUpdate==='function')window.bkfBusyUpdate('Menyiapkan '+participants.length+' data peserta dan foto...');
         const mq=mediaIds.length?await sb.from('participant_media').select('id,storage_path,status').in('id',mediaIds):{data:[],error:null};
         if(mq.error)throw mq.error;
         const mediaMap=new Map((mq.data||[]).map(m=>[m.id,m]));
@@ -3564,9 +3572,10 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
 .bkf-document-toolbar,.bkf-document-frame{max-width:none}
 </style></head><body><div class="bkf-gp-book">${leaves.join('')}</div></body></html>`;
         document.getElementById('gradPhotoPrintModal')?.remove();
-        await window.bkfDocumentViewerV183(html,'Cetak Foto Peserta Wisuda',{pageSelector:'.bkf-gp-page',pdfSize:[210,297],pdfOrientation:'portrait'});
-      }catch(e){console.error('[BKF GRAD PHOTO PRINT]',e);msg.className='error';msg.textContent='Foto peserta belum dapat diproses: '+(e?.message||e)}finally{btn.disabled=false}
+        await window.bkfDocumentViewerV183(html,'Cetak Foto Peserta Wisuda',{pageSelector:'.bkf-gp-page',pdfSize:[210,297],pdfOrientation:'portrait',progressLabel:'PDF Foto Peserta',rasterScale:1.5,jpegQuality:.90});
+      }catch(e){console.error('[BKF GRAD PHOTO PRINT]',e);msg.className='error';msg.textContent='Foto peserta belum dapat diproses: '+(e?.message||e)}finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide();btn.disabled=false}
     };
+    }finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide();if(menuButton)menuButton.disabled=false}
   };
 
   // V427: Label nomor + nama + lembaga peserta wisuda, khusus Ketua/Sekretaris.
@@ -3679,6 +3688,7 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
       input.focus();
     };
     window.editGraduationParticipant=async function(id){
+      const escEdit=window.esc||((v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
       const photoRole=Array.isArray(state.roles)&&state.roles.some(r=>['BENDAHARA','ANGGOTA'].includes(String(r).toUpperCase()));if(!canAction('graduation.participant.edit')&&!photoRole){toast('Anda tidak memiliki izin mengedit foto peserta wisuda.','error');return}
       const {data:p,error}=await sb.from('graduation_participants').select('id,name,nis,gender,birth_place,birth_date,address,guardian_name,media_id,motto,status,graduation_order,graduation_registrations:registration_id(institution_id,source_type,institutions:institution_id(name))').eq('id',id).single();
       const editRoles=Array.isArray(state.roles)?state.roles.map(r=>String(r).toUpperCase()):[];const photoOnly=!canAction('graduation.participant.edit')&&editRoles.some(r=>['BENDAHARA','ANGGOTA'].includes(r));
@@ -6789,6 +6799,9 @@ window.deleteActivityPublication=async function(activityId,publicationId){if(!re
   #page > .card.no-print:has(#bkfAlbumBackFinal) .compact-actions{grid-template-columns:1fr;}
 }
 </style>
+<!-- V680: layout Pengurus/Kepala Lembaga 4x4 tanpa frame luar; peserta tetap 5 per halaman. -->
+<!-- V687: grid Pengurus/Kepala Lembaga memakai tinggi baris konsisten, foto diperbesar, semua foto grayscale fotografis di Preview dan PDF. -->
+<!-- V684: loading PDF, optimasi raster, dan sinkronisasi preview/PDF. -->
 <script id="bkf-album-kartu-final-runtime">
 (function(){
 'use strict';
@@ -6802,11 +6815,12 @@ window.showMemoryAlbum=async function(eventId=''){
  if(currentRoles.includes('OPERATOR')){toast('Role Lembaga tidak memiliki akses ke Album Kenangan.','error');return}
  const host=document.getElementById('page')||document.querySelector('main');if(!host)return;
  const photo=src=>photoHtml(src,'bkf-album-card-photo','Foto');
- if(!document.getElementById('bkfAlbumContinuousStyle')){const st=document.createElement('style');st.id='bkfAlbumContinuousStyle';st.textContent=`.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;min-height:215.9mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;background:#fff;margin:0 auto 10px}.bkf-album-page-title{text-align:center;font-weight:800;font-size:11pt;line-height:1.2;margin:0 0 4mm}.bkf-album-chair-row{display:flex;justify-content:center;align-items:flex-start;margin-bottom:4mm;width:100%}.bkf-album-chair-row .bkf-album-person-card{box-sizing:border-box;width:calc((100% - 9mm)/4);flex:0 0 calc((100% - 9mm)/4)}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;align-content:start;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid var(--line);border-radius:2mm;background:#fff}.bkf-album-four-row .bkf-album-person-card{min-height:0}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid var(--line);background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible;flex:0 0 auto}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .ph{display:grid;place-items:center;width:27mm;height:34mm;border:1px solid var(--line);background:#f7f7f7}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;word-break:break-word;overflow-wrap:anywhere}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-leaf:last-child{margin-bottom:0}@media(max-width:700px){.bkf-album-leaf{width:100%;height:auto;min-height:0;padding:14px 10px}.bkf-album-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}.bkf-album-chair-row .bkf-album-person-card{width:calc((100% - 3mm)/2);flex-basis:calc((100% - 3mm)/2)}.bkf-album-card-photo{width:25mm;height:33.3mm}.bkf-album-person-name{font-size:11px}.bkf-album-person-role{font-size:9px}.bkf-album-participant{grid-template-columns:74px minmax(0,1fr);gap:10px;min-height:0}.bkf-album-participant-photo{width:74px}.bkf-album-participant-photo .bkf-album-card-photo{width:70px;height:84px}.bkf-album-pdata{font-size:10px}.bkf-album-pdata strong{font-size:13px}}`;document.head.appendChild(st)}
+ if(!document.getElementById('bkfAlbumContinuousStyle')){const st=document.createElement('style');st.id='bkfAlbumContinuousStyle';st.textContent=`.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;min-height:215.9mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;background:#fff;margin:0 auto 10px}.bkf-album-page-title{text-align:center;font-weight:800;font-size:11pt;line-height:1.2;margin:0 0 4mm}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;align-content:start;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid var(--line);border-radius:2mm;background:#fff}.bkf-album-four-row .bkf-album-person-card{min-height:0}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid var(--line);background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible;flex:0 0 auto}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .ph{display:grid;place-items:center;width:27mm;height:34mm;border:1px solid var(--line);background:#f7f7f7}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;word-break:break-word;overflow-wrap:anywhere}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-leaf:last-child{margin-bottom:0}.bkf-album-leaf.management-leaf{min-height:215.9mm;height:215.9mm}.bkf-album-leaf:not(.participant-leaf) .bkf-album-page-title{margin-bottom:3mm}.bkf-album-card-grid.bkf-album-four-row{flex:1 1 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,43mm);gap:2mm;margin:0;align-content:start}.bkf-album-card-grid:not(.bkf-album-four-row){flex:1 1 auto;min-height:0;grid-template-rows:repeat(4,43mm);gap:2mm;margin:0;align-content:start}.bkf-album-card-grid .bkf-album-person-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;height:100%;box-sizing:border-box;overflow:hidden;padding:0;border:0;border-radius:0;background:transparent}.bkf-album-card-grid .bkf-album-card-photo{width:27mm;height:35mm;flex:0 0 35mm;margin:0 auto 1mm;border:0;object-fit:cover}.bkf-album-card-grid .bkf-album-person-name{width:100%;font-size:7.2pt;line-height:1.12;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bkf-album-card-grid .bkf-album-person-role{width:100%;font-size:6.1pt;line-height:1.1;margin-top:.6mm;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bkf-album-chair-row{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;text-align:center;flex:0 0 auto;width:100%;margin:0 auto 2mm;padding:0;min-height:0}.bkf-album-chair-row .bkf-album-card-photo{width:27mm;height:35mm;flex:0 0 35mm;margin:0 auto 1mm}.bkf-album-card-grid.bkf-album-three-row{grid-template-rows:repeat(3,43mm)!important}.bkf-album-chair-row .bkf-album-card-photo{width:27mm;height:35mm;margin:0 auto 1mm;flex:0 0 35mm;border:0}.bkf-album-chair-row .bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.12}.bkf-album-chair-row .bkf-album-person-role{font-size:6.1pt;line-height:1.1;margin-top:.6mm}.bkf-album-institution-grid .bkf-album-person-card{overflow:visible!important}.bkf-album-institution-grid .bkf-album-card-photo{height:30mm!important;flex:0 0 30mm!important}.bkf-album-institution-grid .bkf-album-person-name,.bkf-album-institution-grid .bkf-album-person-role{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;flex:0 0 auto!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}@media(max-width:700px){.bkf-album-leaf{width:100%;height:auto;min-height:0;padding:14px 10px}.bkf-album-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}.bkf-album-card-photo{width:25mm;height:33.3mm}.bkf-album-person-name{font-size:11px}.bkf-album-person-role{font-size:9px}.bkf-album-participant{grid-template-columns:74px minmax(0,1fr);gap:10px;min-height:0}.bkf-album-participant-photo{width:74px}.bkf-album-participant-photo .bkf-album-card-photo{width:70px;height:84px}.bkf-album-pdata{font-size:10px}.bkf-album-pdata strong{font-size:13px}}`;document.head.appendChild(st)}
  const empty=(title,msg)=>'<section class="bkf-album-leaf"><h2>'+E(title)+'</h2><div class="empty">'+E(msg||'Data belum tersedia pada sistem.')+'</div></section>';
  host.innerHTML='<div class="card no-print"><div class="row"><div><h2>Album Kenangan</h2><div class="small muted">Lembar 165 × 215,9 mm · Pengurus → Kepala Lembaga → Peserta.</div></div><div class="compact-actions"><button class="btn neutral" type="button" id="bkfAlbumBackFinal">Kembali</button><button class="btn secondary" type="button" id="bkfAlbumViewFinal">👁 Preview</button><button class="btn info" type="button" id="bkfAlbumPrintFinal">🖨 Cetak</button></div></div></div><div id="bkfAlbumPreview" class="bkf-album-print-book"><div class="card"><div class="small muted">Memuat data album...</div></div></div>';
  document.getElementById('bkfAlbumBackFinal').onclick=()=>window.navigate?window.navigate('graduation'):window.showGraduation?.();
  const box=document.getElementById('bkfAlbumPreview');let rendered='';
+ if(typeof window.bkfBusyShow==='function')window.bkfBusyShow('Memuat data Album Kenangan...');
  try{
    const period=await window.bkfLoadSelectedPeriod();
    if(!period)throw new Error('Periode kepengurusan belum tersedia.');
@@ -6844,30 +6858,33 @@ window.showMemoryAlbum=async function(eventId=''){
      const src=albumMediaUrl(x.storage_path);
      media.set(x.id,src||'');
    }
-   // Layout pengurus: Ketua selalu satu kartu di tengah pada baris pertama.
-   // Setelah Ketua, pengurus lain mengalir 4 kartu per baris sampai habis.
+   // V681: Ketua tetap pada baris khusus seperti tata letak sebelumnya.
+   // Anggota pengurus lainnya tetap menggunakan kisi 4 kolom x 4 baris per halaman.
    const leaves=[];
    const personCard=x=>'<div class="bkf-album-person-card">'+photo(x.photo_url)+'<div class="bkf-album-person-name">'+E(x.full_name||'-')+'</div><div class="bkf-album-person-role">'+E(x.role_code==='KETUA'?'Ketua':x.role_code==='SEKRETARIS'?'Sekretaris':x.role_code==='BENDAHARA'?'Bendahara':'Anggota')+'</div></div>';
-   const pushManagementPage=(title,items,withChair=false)=>{
-     let html='<section class="bkf-album-leaf management-leaf"><div class="bkf-album-page-title">'+E(title)+'</div>';
-     if(withChair&&items.length){const chair=items[0],rest=items.slice(1);html+='<div class="bkf-album-chair-row">'+personCard(chair)+'</div>';for(let i=0;i<rest.length;i+=4)html+='<div class="bkf-album-card-grid bkf-album-four-row">'+rest.slice(i,i+4).map(personCard).join('')+'</div>';}
-     else for(let i=0;i<items.length;i+=4)html+='<div class="bkf-album-card-grid bkf-album-four-row">'+items.slice(i,i+4).map(personCard).join('')+'</div>';
-     html+='</section>';leaves.push(html);
+   const chairCard=x=>'<div class="bkf-album-chair-row"><div style="width:25%;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center">'+photo(x.photo_url)+'<div class="bkf-album-person-name">'+E(x.full_name||'-')+'</div><div class="bkf-album-person-role">Ketua</div></div></div>';
+   const pushManagementPage=(title,items,chairHtml='',gridClass='bkf-album-four-row')=>{
+     let html='<section class="bkf-album-leaf management-leaf"><div class="bkf-album-page-title">'+E(title)+'</div>'+chairHtml+'<div class="bkf-album-card-grid '+gridClass+'">'+items.map(personCard).join('')+'</div></section>';
+     leaves.push(html);
    };
    if(management.length){
-     const chairIndex=management.findIndex(x=>String(x.role_code||'').toUpperCase()==='KETUA');
-     const chair=chairIndex>=0?management[chairIndex]:null;
-     const rest=chair?management.filter((_,i)=>i!==chairIndex):management.slice();
-     // Halaman pertama: Ketua di tengah, lalu 4 pengurus per baris.
-     const firstRest=rest.slice(0,12);
-     pushManagementPage('Pengurus · '+period.name,chair?[chair,...firstRest]:firstRest,!!chair);
-     // Jika pengurus lebih dari 13 orang, halaman berikutnya tetap 4 per baris.
-     for(let i=12;i<rest.length;i+=16)pushManagementPage('Pengurus · '+period.name,rest.slice(i,i+16),false);
+     const chairPerson=management.find(x=>x.role_code==='KETUA');
+     const otherManagement=management.filter(x=>x.role_code!=='KETUA');
+     // Baris Ketua khusus di bagian atas. Ruang anggota pada halaman pertama 3 baris;
+     // halaman berikutnya tetap penuh 4 kolom x 4 baris.
+     if(chairPerson){
+       const firstPage=otherManagement.slice(0,12);
+       pushManagementPage('Pengurus · '+period.name,firstPage,chairCard(chairPerson),'bkf-album-three-row');
+       for(let i=12;i<otherManagement.length;i+=16)pushManagementPage('Pengurus · '+period.name,otherManagement.slice(i,i+16));
+     }else{
+       for(let i=0;i<otherManagement.length;i+=16)pushManagementPage('Pengurus · '+period.name,otherManagement.slice(i,i+16));
+     }
    }
    if(!management.length)leaves.push('<section class="bkf-album-leaf management-leaf"><div class="bkf-album-page-title">Pengurus · '+E(period.name)+'</div><div class="empty">Belum ada data pengurus pada periode terpilih.</div></section>');
-   const instCards=institutions.map(x=>'<div class="bkf-album-person-card">'+photoHtml(x.head_photo_url,'bkf-album-card-photo','Foto Kepala')+'<div class="bkf-album-person-name">'+E(x.head_name||'Belum diisi')+'</div><div class="bkf-album-person-role">'+E(x.name||'-')+'</div></div>');
-   const INST_PER_PAGE=16;
-   for(let i=0;i<instCards.length;i+=INST_PER_PAGE)leaves.push('<section class="bkf-album-leaf"><div class="bkf-album-page-title">Kepala Lembaga</div><div class="bkf-album-card-grid">'+instCards.slice(i,i+INST_PER_PAGE).join('')+'</div></section>');
+   const titleCaseHeadName=value=>String(value||'').trim().toLocaleLowerCase('id-ID').replace(/(^|[\s-])([\p{L}])/gu,(m,sep,ch)=>sep+ch.toLocaleUpperCase('id-ID'));
+   const instCards=institutions.map(x=>'<div class="bkf-album-person-card">'+photoHtml(x.head_photo_url,'bkf-album-card-photo','Foto Kepala')+'<div class="bkf-album-person-name">'+E(x.head_name?titleCaseHeadName(x.head_name):'Belum diisi')+'</div><div class="bkf-album-person-role">'+E(x.name||'-')+'</div></div>');
+   const INST_PER_PAGE=16; // V680: tepat 4 kolom x 4 baris kapasitas per halaman.
+   for(let i=0;i<instCards.length;i+=INST_PER_PAGE)leaves.push('<section class="bkf-album-leaf"><div class="bkf-album-page-title">Kepala Lembaga</div><div class="bkf-album-card-grid bkf-album-institution-grid">'+instCards.slice(i,i+INST_PER_PAGE).join('')+'</div></section>');
    if(!instCards.length)leaves.push('<section class="bkf-album-leaf"><div class="bkf-album-page-title">Kepala Lembaga</div><div class="empty">Belum ada kepala lembaga peserta wisuda.</div></section>');
    const ordered=rows.slice().sort((a,b)=>{const ia=String(institutions.find(x=>x.id===a.institution_id)?.name||'').trim(),ib=String(institutions.find(x=>x.id===b.institution_id)?.name||'').trim();const inst=ia.localeCompare(ib,'id',{numeric:true,sensitivity:'base'});if(inst)return inst;const na=Number(a.graduation_order),nb=Number(b.graduation_order),ha=Number.isFinite(na)&&na>0,hb=Number.isFinite(nb)&&nb>0;if(ha&&hb&&na!==nb)return na-nb;if(ha!==hb)return ha?-1:1;return String(a.name||'').localeCompare(String(b.name||''),'id',{numeric:true,sensitivity:'base'});});
    const usedAlbumMottos=new Set();ordered.forEach((participant,index)=>{participant.album_motto=uniqueMotto(participant,index,usedAlbumMottos)});
@@ -6876,9 +6893,10 @@ window.showMemoryAlbum=async function(eventId=''){
    if(!ordered.length)leaves.push(empty('Peserta Wisuda','Belum ada peserta wisuda pada data sistem.'));
    rendered=leaves.join('');box.innerHTML=rendered;
  }catch(e){console.error('[BKF ALBUM]',e);rendered=empty('Album Kenangan','Data album gagal dimuat: '+(e?.message||String(e)));box.innerHTML=rendered}
+ finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide()}
  const makeDoc=async(mode='view')=>{
   const busy=typeof window.bkfBusyShow==='function'&&typeof window.bkfBusyHide==='function';if(busy)window.bkfBusyShow(mode==='view'?'Menyiapkan Preview Album Kenangan...':mode==='print'?'Menyiapkan Cetak Album Kenangan...':'Menyiapkan Simpan PDF...');
-  try{const albumCss=`@page{size:165mm 215.9mm;margin:0}html,body{margin:0;padding:0;background:#fff!important;font-family:Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;break-after:page;page-break-after:always;background:#fff}.bkf-album-leaf:last-child{break-after:auto;page-break-after:auto}.bkf-album-page-title{text-align:center;font-size:11pt;font-weight:800;line-height:1.2;margin:0 0 4mm}.bkf-album-chair-row{display:flex;justify-content:center;align-items:flex-start;margin-bottom:4mm;width:100%}.bkf-album-chair-row .bkf-album-person-card{box-sizing:border-box;width:calc((100% - 9mm)/4);flex:0 0 calc((100% - 9mm)/4)}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid #aaa;border-radius:2mm}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid #aaa;background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.participant-leaf{padding-top:8mm}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm;height:34mm}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}@media print{.bkf-album-card-photo,.bkf-album-participant-photo img{filter:grayscale(100%)}}`;const docHtml='<!doctype html><html><head><meta charset="utf-8"><title>Album Kenangan</title><style>'+albumCss+'</style></head><body><div class="bkf-album-print-book">'+rendered+'</div></body></html>';if(mode==='view'||mode==='print'){const albumPdfHtml=docHtml.replace(/<img\b/gi,'<img crossorigin=\"anonymous\"');await window.bkfDocumentViewerV183(albumPdfHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait',grayscaleImages:true,grayscaleSelector:'.bkf-album-card-photo,.bkf-album-participant-photo img',pdfOverrideCss:'@media screen{.bkf-album-print-book{width:165mm!important;margin:0 auto!important}.bkf-album-leaf{box-sizing:border-box!important;width:165mm!important;min-width:165mm!important;height:215.9mm!important;min-height:215.9mm!important;padding:8mm 10mm 8mm!important;margin:0!important;overflow:visible!important}.bkf-album-card-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.bkf-album-chair-row .bkf-album-person-card{width:calc((100% - 9mm)/4)!important;flex:0 0 calc((100% - 9mm)/4)!important}.bkf-album-participant{grid-template-columns:27mm minmax(0,1fr)!important;gap:4mm!important;min-height:35mm!important}.bkf-album-participant-photo{width:27mm!important}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm!important;height:34mm!important}.bkf-album-card-photo{width:25mm!important;height:33.3mm!important;object-fit:cover!important;object-position:center!important}.bkf-album-pdata{font-size:8.4pt!important}.bkf-album-pdata strong{font-size:10.2pt!important}}'})}else{await window.bkfPrintDocumentV183(docHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait'})}}catch(e){console.error('[BKF ALBUM ACTION]',e);toast('Album belum dapat diproses: '+(e?.message||e),'error')}finally{if(busy)window.bkfBusyHide()}
+  try{const albumCss=`@page{size:165mm 215.9mm;margin:0}html,body{margin:0;padding:0;background:#fff!important;font-family:Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bkf-album-print-book{width:165mm;margin:0 auto;background:#fff}.bkf-album-leaf{box-sizing:border-box;width:165mm;height:215.9mm;padding:8mm 10mm 8mm;overflow:visible;display:flex;flex-direction:column;break-after:page;page-break-after:always;background:#fff}.bkf-album-leaf:last-child{break-after:auto;page-break-after:auto}.bkf-album-page-title{text-align:center;font-size:11pt;font-weight:800;line-height:1.2;margin:0 0 4mm}.bkf-album-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:3mm;flex:none;margin-bottom:3mm}.bkf-album-person-card{text-align:center;min-width:0;overflow:visible;padding:1.5mm;border:1px solid #aaa;border-radius:2mm}.bkf-album-card-photo{box-sizing:border-box;width:25mm;height:33.3mm;object-fit:cover;object-position:center;margin:0 auto 1.5mm;border:1px solid #aaa;background:#f7f7f7;display:flex;align-items:center;justify-content:center}.bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.bkf-album-person-role{font-size:6.2pt;margin-top:1mm;line-height:1.15;overflow-wrap:anywhere;word-break:break-word;white-space:normal}.participant-leaf{padding-top:8mm}.bkf-album-participant{display:grid;grid-template-columns:27mm minmax(0,1fr);gap:4mm;border-bottom:1px solid #bbb;padding:1.6mm 0;min-height:35mm;box-sizing:border-box;overflow:visible}.bkf-album-participant-photo{width:27mm}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm;height:34mm}.bkf-album-pdata{font-size:8.4pt;line-height:1.28;min-width:0;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata strong{display:block;font-size:10.2pt;line-height:1.15;margin-bottom:1mm;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}.bkf-album-pdata>div{overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-motto{margin-top:1.2mm;font-style:italic;font-size:8.1pt;line-height:1.2;max-height:none;overflow:visible;overflow-wrap:anywhere;word-break:break-word}.bkf-album-leaf.management-leaf{min-height:215.9mm;height:215.9mm}.bkf-album-leaf:not(.participant-leaf) .bkf-album-page-title{margin-bottom:3mm}.bkf-album-card-grid.bkf-album-four-row,.bkf-album-card-grid:not(.bkf-album-four-row){flex:1 1 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,43mm);gap:2mm;margin:0;align-content:start}.bkf-album-card-grid .bkf-album-person-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;height:100%;box-sizing:border-box;overflow:hidden;padding:0;border:0;border-radius:0;background:transparent}.bkf-album-card-grid .bkf-album-card-photo{width:27mm;height:35mm;flex:0 0 35mm;margin:0 auto 1mm;border:0;object-fit:cover}.bkf-album-card-grid .bkf-album-person-name{width:100%;font-size:7.2pt;line-height:1.12;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bkf-album-card-grid .bkf-album-person-role{width:100%;font-size:6.1pt;line-height:1.1;margin-top:.6mm;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bkf-album-chair-row{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;text-align:center;flex:0 0 auto;width:100%;margin:0 auto 2mm;padding:0;min-height:0}.bkf-album-chair-row .bkf-album-card-photo{width:27mm;height:35mm;flex:0 0 35mm;margin:0 auto 1mm}.bkf-album-card-grid.bkf-album-three-row{grid-template-rows:repeat(3,43mm)!important}.bkf-album-chair-row .bkf-album-card-photo{width:27mm;height:35mm;margin:0 auto 1mm;flex:0 0 35mm;border:0}.bkf-album-chair-row .bkf-album-person-name{font-size:7.2pt;font-weight:800;line-height:1.12}.bkf-album-chair-row .bkf-album-person-role{font-size:6.1pt;line-height:1.1;margin-top:.6mm}.bkf-album-institution-grid .bkf-album-person-card{overflow:visible!important}.bkf-album-institution-grid .bkf-album-card-photo{height:30mm!important;flex:0 0 30mm!important}.bkf-album-institution-grid .bkf-album-person-name,.bkf-album-institution-grid .bkf-album-person-role{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;flex:0 0 auto!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}`;const docHtml='<!doctype html><html><head><meta charset="utf-8"><title>Album Kenangan</title><style>'+albumCss+'</style></head><body><div class="bkf-album-print-book">'+rendered+'</div></body></html>';if(mode==='view'||mode==='print'){const albumPdfHtml=docHtml.replace(/<img\b/gi,'<img crossorigin=\"anonymous\"');await window.bkfDocumentViewerV183(albumPdfHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait',progressLabel:'PDF Album Kenangan',grayscaleImages:true,grayscaleSelector:'.bkf-album-card-photo,.bkf-album-participant-photo img',rasterScale:1.5,jpegQuality:.90,pdfOverrideCss:'@media screen{.bkf-album-print-book{width:165mm!important;margin:0 auto!important}.bkf-album-leaf{box-sizing:border-box!important;width:165mm!important;min-width:165mm!important;height:215.9mm!important;min-height:215.9mm!important;padding:8mm 10mm 8mm!important;margin:0!important;overflow:visible!important}.bkf-album-card-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.bkf-album-participant{grid-template-columns:27mm minmax(0,1fr)!important;gap:4mm!important;min-height:35mm!important}.bkf-album-participant-photo{width:27mm!important}.bkf-album-participant-photo .bkf-album-card-photo,.bkf-album-participant-photo .ph{width:27mm!important;height:34mm!important}.bkf-album-card-grid .bkf-album-card-photo{width:27mm!important;height:35mm!important;flex:0 0 35mm!important;border:0!important;margin:0 auto 1mm!important;object-fit:cover!important;object-position:center!important}.bkf-album-institution-grid .bkf-album-card-photo{height:30mm!important;flex:0 0 30mm!important}.bkf-album-institution-grid .bkf-album-person-name,.bkf-album-institution-grid .bkf-album-person-role{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;flex:0 0 auto!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}.bkf-album-institution-grid .bkf-album-person-card{overflow:visible!important}.bkf-album-card-grid .bkf-album-person-card{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:hidden!important}.bkf-album-card-grid.bkf-album-four-row,.bkf-album-card-grid:not(.bkf-album-four-row){grid-template-rows:repeat(4,43mm)!important;gap:2mm!important;margin:0!important;align-content:start!important}.bkf-album-card-grid.bkf-album-three-row{grid-template-rows:repeat(3,43mm)!important}.bkf-album-pdata{font-size:8.4pt!important}.bkf-album-pdata strong{font-size:10.2pt!important}}'})}else{await window.bkfPrintDocumentV183(docHtml,'Album Kenangan',{pageSelector:'.bkf-album-leaf',pdfSize:[165,215.9],pdfOrientation:'portrait'})}}catch(e){console.error('[BKF ALBUM ACTION]',e);toast('Album belum dapat diproses: '+(e?.message||e),'error')}finally{if(busy)window.bkfBusyHide()}
  };
  document.getElementById('bkfAlbumViewFinal').onclick=()=>makeDoc('view');
  // Tombol Cetak membuka dokumen yang sama dengan Preview. Tombol Cetak di
@@ -7203,105 +7221,96 @@ function loadLib(src,name){return new Promise((resolve,reject)=>{const ready=()=
 async function renderQr(root){await loadLib('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');const els=[...root.querySelectorAll('.bkf-card-qr')];for(const el of els){el.innerHTML='';new QRCode(el,{text:el.dataset.value||'',width:95,height:95,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}await new Promise(r=>setTimeout(r,250));}
 /* V423: Simpan PDF memakai DOM Preview yang foto dan QR-nya sudah tampil; hindari pemuatan ulang gambar pada iframe kedua. */
 async function materializeImages(root){
- const imgs=[...root.querySelectorAll('img')];
+ const imgs=[...root.querySelectorAll('img')].filter(img=>{
+   const src=img.getAttribute('src')||'';
+   return !!src&&!/^data:image\//i.test(src);
+ });
  const failures=[];
  const blobToDataUrl=blob=>new Promise((resolve,reject)=>{
-   const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob)
+   const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob);
  });
- const waitImageLoad=(img,timeout=15000)=>new Promise((resolve,reject)=>{
-   if(img.complete&&img.naturalWidth>0)return resolve(true);
-   let done=false,timer;
-   const finish=(ok)=>{if(done)return;done=true;img.removeEventListener('load',onload);img.removeEventListener('error',onerror);clearTimeout(timer);ok?resolve(true):reject(new Error('Gambar tidak dapat dimuat'))};
-   const onload=()=>finish(!!img.naturalWidth);
-   const onerror=()=>finish(false);
-   img.addEventListener('load',onload,{once:true});
-   img.addEventListener('error',onerror,{once:true});
-   timer=setTimeout(()=>finish(!!img.complete&&img.naturalWidth>0),timeout);
-   // Menutup celah ketika gambar selesai tepat sebelum listener terpasang.
-   queueMicrotask(()=>{if(img.complete)finish(img.naturalWidth>0)});
- });
- const assignImageAndWait=async(img,src,crossOrigin)=>{
-   img.removeAttribute('crossorigin');
-   if(crossOrigin)img.setAttribute('crossorigin','anonymous');
-   // Listener dipasang sebelum src diganti agar event load cepat tidak terlewat.
-   const pending=waitImageLoadAfterAssign(img,src,15000);
-   await pending;
-   return true;
- };
- const waitImageLoadAfterAssign=(img,src,timeout=15000)=>new Promise((resolve,reject)=>{
-   let done=false,timer;
-   const finish=(ok)=>{if(done)return;done=true;img.removeEventListener('load',onload);img.removeEventListener('error',onerror);clearTimeout(timer);ok?resolve(true):reject(new Error('Gambar tidak dapat dimuat'))};
-   const onload=()=>finish(img.naturalWidth>0);
-   const onerror=()=>finish(false);
-   img.addEventListener('load',onload,{once:true});img.addEventListener('error',onerror,{once:true});
-   timer=setTimeout(()=>finish(!!img.complete&&img.naturalWidth>0),timeout);
-   img.src=src;
-   queueMicrotask(()=>{if(img.complete)finish(img.naturalWidth>0)});
- });
- const setDataImage=async(img,data)=>{await assignImageAndWait(img,data,false);return true};
- const loadDirect=async(img)=>{const src=img.getAttribute('src')||'';await assignImageAndWait(img,src,true);return true};
+ const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout')),ms))]);
  const downloadFromStorageUrl=async(src)=>{
-   // Mendukung URL Supabase public, signed, dan authenticated; query token tidak ikut menjadi path.
    const m=String(src||'').match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/?#]+)\/([^?#]+)/i);
    if(!m||!window.sb?.storage)return null;
-   const bucket=decodeURIComponent(m[1]);
-   const path=decodeURIComponent(m[2]);
-   const result=await window.sb.storage.from(bucket).download(path);
+   const bucket=decodeURIComponent(m[1]),path=decodeURIComponent(m[2]);
+   const result=await withTimeout(window.sb.storage.from(bucket).download(path),10000,'Supabase Storage');
    if(result.error||!result.data)return null;
    return await blobToDataUrl(result.data);
  };
- for(const img of imgs){
-   const src=img.getAttribute('src')||'';
-   if(!src)continue;
-   if(/^data:image\//i.test(src)){
-     try{await waitImageLoad(img)}catch(_){failures.push(img.getAttribute('alt')||'Foto')}
-     continue;
-   }
-   let converted=false;
+ const fetchAsDataUrl=async(src)=>{
+   const controller=typeof AbortController!=='undefined'?new AbortController():null;
+   const timer=controller?setTimeout(()=>controller.abort(),9000):null;
    try{
-     const data=await downloadFromStorageUrl(src);
-     if(data){await setDataImage(img,data);converted=true;}
-   }catch(e){console.warn('[BKF PDF STORAGE IMAGE]',e)}
-   if(!converted){
+     const res=await fetch(src,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller?.signal});
+     if(!res.ok)throw new Error('HTTP '+res.status);
+     const blob=await res.blob();
+     if(!/^image\//i.test(blob.type||''))throw new Error('Sumber bukan file gambar');
+     return await blobToDataUrl(blob);
+   }finally{if(timer)clearTimeout(timer)}
+ };
+ const assignDataUrl=(img,data)=>new Promise((resolve,reject)=>{
+   let done=false,timer;
+   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.removeEventListener('load',onload);img.removeEventListener('error',onerror);ok?resolve(true):reject(new Error('Gambar tidak dapat dimuat'))};
+   const onload=()=>finish(img.naturalWidth>0),onerror=()=>finish(false);
+   img.addEventListener('load',onload,{once:true});img.addEventListener('error',onerror,{once:true});
+   timer=setTimeout(()=>finish(img.complete&&img.naturalWidth>0),8000);
+   img.src=data;
+   if(img.complete)queueMicrotask(()=>finish(img.naturalWidth>0));
+ });
+ // URL yang sama hanya diunduh sekali; beberapa foto dengan sumber identik memakai hasil cache.
+ const cache=new Map();
+ const getData=src=>{
+   if(cache.has(src))return cache.get(src);
+   const task=(async()=>{
+     try{const data=await downloadFromStorageUrl(src);if(data)return data}catch(e){console.warn('[BKF PDF STORAGE IMAGE]',e)}
+     try{return await fetchAsDataUrl(src)}catch(e){console.warn('[BKF PDF FETCH IMAGE]',e)}
+     return null;
+   })();
+   cache.set(src,task);return task;
+ };
+ let cursor=0;
+ const worker=async()=>{
+   while(true){
+     const index=cursor++;if(index>=imgs.length)return;
+     const img=imgs[index],src=img.getAttribute('src')||'';
      try{
-       const res=await fetch(src,{mode:'cors',credentials:'omit',cache:'no-store'});
-       if(!res.ok)throw new Error('HTTP '+res.status);
-       const blob=await res.blob();
-       if(!/^image\//i.test(blob.type||''))throw new Error('Sumber bukan file gambar');
-       const data=await blobToDataUrl(blob);
-       await setDataImage(img,data);
-       converted=true;
-     }catch(e){console.warn('[BKF PDF FETCH IMAGE]',e)}
+       const data=await getData(src);
+       if(data){await assignDataUrl(img,data);continue;}
+       // Fallback terakhir: pertahankan URL asli bila browser masih dapat menampilkannya.
+       await new Promise((resolve,reject)=>{
+         if(img.complete&&img.naturalWidth>0)return resolve(true);
+         let done=false,timer;
+         const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.removeEventListener('load',onload);img.removeEventListener('error',onerror);ok?resolve(true):reject(new Error('Gambar tidak dapat dimuat'))};
+         const onload=()=>finish(img.naturalWidth>0),onerror=()=>finish(false);
+         img.addEventListener('load',onload,{once:true});img.addEventListener('error',onerror,{once:true});
+         timer=setTimeout(()=>finish(img.complete&&img.naturalWidth>0),8000);
+       });
+     }catch(e){failures.push(img.getAttribute('alt')||'Foto');console.warn('[BKF PDF IMAGE FAILED]',e)}
    }
-   if(!converted){
-     try{await loadDirect(img);converted=true}catch(e){console.warn('[BKF PDF DIRECT IMAGE]',e)}
-   }
-   if(!converted)failures.push(img.getAttribute('alt')||'Foto');
- }
- if(failures.length)throw new Error('Gambar gagal dimuat: '+failures.slice(0,5).join(', ')+(failures.length>5?' dan lainnya.':''));
+ };
+ await Promise.all(Array.from({length:Math.min(5,imgs.length)},()=>worker()));
+ if(failures.length)throw new Error('Gagal memuat '+failures.length+' foto: '+failures.slice(0,5).join(', ')+(failures.length>5?' dan lainnya.':''));
 }
 async function waitImages(root,options={}){
  const strict=options.strict!==false;
- try{await materializeImages(root)}catch(e){
-   if(strict)throw e;
-   console.warn('[BKF PRINT IMAGES]',e);
- }
+ try{await materializeImages(root)}catch(e){if(strict)throw e;console.warn('[BKF PRINT IMAGES]',e)}
  const imgs=[...root.querySelectorAll('img')];
  const failures=[];
  await Promise.all(imgs.map(img=>new Promise(resolve=>{
    if(img.complete&&img.naturalWidth>0)return resolve();
-   let done=false;
-   const finish=(failed=false)=>{if(done)return;done=true;if(failed)failures.push(img.alt||'Foto');resolve()};
-   img.addEventListener('load',()=>finish(false),{once:true});
-   img.addEventListener('error',()=>finish(true),{once:true});
-   setTimeout(()=>finish(!(img.complete&&img.naturalWidth>0)),10000);
+   let done=false,timer;
+   const finish=failed=>{if(done)return;done=true;clearTimeout(timer);if(failed)failures.push(img.alt||'Foto');resolve()};
+   const onload=()=>finish(!(img.naturalWidth>0)),onerror=()=>finish(true);
+   img.addEventListener('load',onload,{once:true});img.addEventListener('error',onerror,{once:true});
+   timer=setTimeout(()=>finish(!(img.complete&&img.naturalWidth>0)),8000);
  })));
- if(strict&&failures.length)throw new Error('Gambar gagal dimuat: '+failures.slice(0,5).join(', ')+(failures.length>5?' dan lainnya.':''));
+ if(strict&&failures.length)throw new Error('Gambar belum siap: '+failures.slice(0,5).join(', ')+(failures.length>5?' dan lainnya.':''));
  if(!strict&&failures.length)console.warn('[BKF PRINT IMAGES] Gambar belum siap:',failures.slice(0,5));
 }
 
 function previewHtml(html,opt={}){
- const css=`<style>html,body{margin:0;padding:0;background:#f4f7f5;width:100%;min-height:100%}.bkf-preview-stage{box-sizing:border-box;width:100%;min-height:100%;padding:12px;display:block;overflow:auto}.bkf-preview-scale{width:max-content;max-width:none;margin:0 auto;transform-origin:top center}@media(max-width:700px){.bkf-preview-stage{padding:8px}.bkf-preview-scale{margin:0;transform-origin:top left}}</style>`;
+ const css=`<style>html,body{margin:0;padding:0;background:#f4f7f5;width:100%;min-height:100%}.bkf-preview-stage{box-sizing:border-box;width:100%;min-height:100%;padding:12px;display:block;overflow:auto}.bkf-preview-scale{width:max-content;max-width:none;margin:0 auto;transform-origin:top center}@media(max-width:700px){.bkf-preview-stage{padding:8px}.bkf-preview-scale{margin:0;transform-origin:top left}}</style>`+((opt.previewCss||opt.pdfOverrideCss)?'<style data-bkf-preview-layout="1">'+String(opt.previewCss||opt.pdfOverrideCss)+'</style>':'');
  const js=`<script>(function(){function fit(){var st=document.querySelector('.bkf-preview-stage'),sc=document.querySelector('.bkf-preview-scale');if(!st||!sc)return;sc.style.transform='none';sc.style.marginLeft='auto';sc.style.marginRight='auto';var r=sc.getBoundingClientRect(),w=r.width||sc.scrollWidth||1,a=Math.max(1,st.clientWidth-16),scale=Math.min(1,a/w);if(innerWidth<=700){sc.style.marginLeft=Math.max(0,(a-w*scale)/2)+'px';sc.style.marginRight='0';sc.style.transform='scale('+scale+')'}st.style.minHeight=((sc.scrollHeight||r.height)*scale+16)+'px'}addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,80)})();<\/script>`;
  return html.replace(/<head>/i,'<head>'+css).replace(/<body([^>]*)>/i,'<body$1><div class="bkf-preview-stage"><div class="bkf-preview-scale">').replace(/<\/body>/i,'</div></div>'+js+'<!-- V228: V227 locked; friendly data lists and enhanced payment receipt. --></body>');
 }
@@ -7311,21 +7320,55 @@ window.bkfBusyShow=window.bkfBusyShow||function(message='Memuat...'){
  el.querySelector('.bkf-loading-text').textContent=message;el.classList.add('show');
 };
 window.bkfBusyHide=window.bkfBusyHide||function(){document.getElementById('bkf-global-loading')?.classList.remove('show')};
-const busyStyle=document.createElement('style');busyStyle.id='bkf-global-loading-style';busyStyle.textContent='#bkf-global-loading{position:fixed;inset:0;z-index:2147483646;background:rgba(8,20,14,.38);display:none;align-items:center;justify-content:center;padding:20px}#bkf-global-loading.show{display:flex}.bkf-loading-box{min-width:190px;max-width:calc(100vw - 40px);padding:20px 22px;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.24);text-align:center;color:#173126;font-weight:700}.bkf-loading-spinner{width:34px;height:34px;border:4px solid #d8e5de;border-top-color:#0a7650;border-radius:50%;margin:0 auto 12px;animation:bkfspin .8s linear infinite}@keyframes bkfspin{to{transform:rotate(360deg)}}.bkf-document-toolbar-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}.bkf-document-toolbar-actions button:disabled{opacity:.55;cursor:wait}';document.head.appendChild(busyStyle);
+window.bkfBusyUpdate=window.bkfBusyUpdate||function(message){const el=document.querySelector('#bkf-global-loading .bkf-loading-text');if(el)el.textContent=String(message||'Memproses...')};
+const busyStyle=document.createElement('style');busyStyle.id='bkf-global-loading-style';busyStyle.textContent='#bkf-global-loading{position:fixed;inset:0;z-index:2147483647;background:rgba(8,20,14,.48);display:none;align-items:center;justify-content:center;padding:20px}#bkf-global-loading.show{display:flex}.bkf-loading-box{min-width:190px;max-width:calc(100vw - 40px);padding:20px 22px;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.24);text-align:center;color:#173126;font-weight:700}.bkf-loading-spinner{width:34px;height:34px;border:4px solid #d8e5de;border-top-color:#0a7650;border-radius:50%;margin:0 auto 12px;animation:bkfspin .8s linear infinite}@keyframes bkfspin{to{transform:rotate(360deg)}}.bkf-document-toolbar-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}.bkf-document-toolbar-actions button:disabled{opacity:.55;cursor:wait}';document.head.appendChild(busyStyle);
+
+function ensureAlbumPdfLoading(){
+ let el=document.getElementById('bkf-album-pdf-loading');
+ if(!el){
+  el=document.createElement('div');el.id='bkf-album-pdf-loading';
+  el.innerHTML='<div class="bkf-album-pdf-loading-card"><div class="bkf-album-pdf-spinner"></div><div class="bkf-album-pdf-loading-title">Membuat PDF Album Kenangan</div><div class="bkf-album-pdf-loading-message" aria-live="polite">Menyiapkan dokumen...</div></div>';
+  document.body.appendChild(el);
+ }
+ return el;
+}
+function showAlbumPdfLoading(message){
+ const el=ensureAlbumPdfLoading();
+ const msg=el.querySelector('.bkf-album-pdf-loading-message');if(msg)msg.textContent=message||'Menyiapkan dokumen...';
+ el.style.setProperty('display','flex','important');el.style.setProperty('visibility','visible','important');el.style.setProperty('opacity','1','important');
+}
+function updateAlbumPdfLoading(message){const el=document.getElementById('bkf-album-pdf-loading');const msg=el?.querySelector('.bkf-album-pdf-loading-message');if(msg)msg.textContent=String(message||'Memproses...')}
+function hideAlbumPdfLoading(){const el=document.getElementById('bkf-album-pdf-loading');if(el)el.style.setProperty('display','none','important')}
+const albumPdfLoadingStyle=document.createElement('style');albumPdfLoadingStyle.id='bkf-album-pdf-loading-style';albumPdfLoadingStyle.textContent='#bkf-album-pdf-loading{position:fixed!important;inset:0!important;z-index:2147483647!important;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(8,20,14,.58);visibility:visible!important;opacity:1!important;pointer-events:auto!important}#bkf-album-pdf-loading .bkf-album-pdf-loading-card{min-width:220px;max-width:calc(100vw - 48px);padding:22px 24px;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.28);text-align:center;color:#173126;font:700 14px Arial,sans-serif}#bkf-album-pdf-loading .bkf-album-pdf-spinner{width:38px;height:38px;border:4px solid #d8e5de;border-top-color:#0a7650;border-radius:50%;margin:0 auto 13px;animation:bkfAlbumPdfSpin .75s linear infinite}#bkf-album-pdf-loading .bkf-album-pdf-loading-title{font-size:15px;margin-bottom:7px}#bkf-album-pdf-loading .bkf-album-pdf-loading-message{font-size:12px;font-weight:600;line-height:1.45;color:#52645a}@keyframes bkfAlbumPdfSpin{to{transform:rotate(360deg)}}';document.head.appendChild(albumPdfLoadingStyle);
+function pdfProgress(opt,message){if(typeof opt?.onProgress==='function'){try{opt.onProgress(message)}catch(e){console.warn('[BKF PDF PROGRESS]',e)}}else if(opt?.progressLabel&&typeof window.bkfBusyUpdate==='function')window.bkfBusyUpdate(message)}
 
 async function downloadPreviewFrame(frameEl,title,opt={}){
- const originalHtml=frameEl?.__bkfOriginalHtml;
- if(!originalHtml)throw new Error('Dokumen asli untuk Simpan PDF belum siap.');
+ if(!frameEl?.isConnected)throw new Error('Jendela Preview sudah tertutup. Buka kembali Preview lalu ulangi Simpan PDF.');
  if(typeof makePdf!=='function')throw new Error('Mesin PDF belum tersedia.');
- // Gunakan dokumen Preview yang sudah tampil. Jangan memuat ulang HTML dan foto
- // pada iframe kedua karena pemuatan ulang itulah yang dapat gagal di WebView.
  let previewDoc=null;
- try{previewDoc=frameEl?.contentDocument||frameEl?.contentWindow?.document||null}catch(_){}
- if(!previewDoc?.body)throw new Error('Dokumen Preview belum siap. Tutup lalu buka kembali Preview sebelum menyimpan PDF.');
- await makePdf(originalHtml,title,opt,previewDoc);
+ try{previewDoc=frameEl.contentDocument||frameEl.contentWindow?.document||null}catch(_){}
+ if(!previewDoc?.body||!previewDoc.defaultView||previewDoc.defaultView.document!==previewDoc)
+   throw new Error('Jendela Preview belum siap. Tutup lalu buka kembali Preview.');
+ // Foto dan QR sudah disiapkan pada Preview. Tampilkan setiap tahap pada
+ // overlay halaman induk dan beri kesempatan browser melukis overlay sebelum
+ // pekerjaan rasterisasi yang berat dimulai.
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ updateAlbumPdfLoading('Menyiapkan foto dan halaman Album Kenangan...');
+ await paint();
+ await waitImages(previewDoc);
+ const content=previewDoc.querySelector('.bkf-preview-scale');
+ if(!content)throw new Error('Isi Preview Album tidak ditemukan.');
+ updateAlbumPdfLoading('Menyiapkan dokumen PDF Album Kenangan...');
+ const head=[...previewDoc.head.children].map(el=>el.outerHTML).join('');
+ const html='<!doctype html><html>'+`<head><meta charset="utf-8">${head}</head><body>${content.innerHTML}</body></html>`;
+ await paint();
+ await makePdf(html,title,{...opt,progressLabel:opt.progressLabel||'PDF Album Kenangan',onProgress:updateAlbumPdfLoading});
+ // Beri waktu browser menyelesaikan pemicu unduhan sebelum overlay ditutup.
+ updateAlbumPdfLoading('PDF selesai dibuat. Menyiapkan unduhan...');
+ await new Promise(resolve=>setTimeout(resolve,350));
 }
 
-function frame(html,title,opt={}){
+async function frame(html,title,opt={}){
  closeViewer();viewer=document.createElement('div');viewer.className='bkf-document-viewer';
  viewer.innerHTML='<div class="bkf-document-toolbar"><strong>'+E(title||'Preview')+'</strong><div class="bkf-document-toolbar-actions"><button type="button" data-doc-print>🖨 Cetak</button><button type="button" data-doc-download>⬇ Simpan PDF</button><button type="button" data-doc-back>← Kembali</button></div></div><iframe class="bkf-document-frame" title="Preview dokumen"></iframe>';
  document.body.appendChild(viewer);
@@ -7347,12 +7390,23 @@ function frame(html,title,opt={}){
  dl.onclick=async()=>{
    if(dl.dataset.busy==='1')return;
    dl.dataset.busy='1';dl.disabled=true;
-   if(typeof window.bkfBusyShow==='function')window.bkfBusyShow('Menyiapkan jendela Simpan PDF...');
-   try{await downloadPreviewFrame(f,title,opt)}catch(e){console.error('[BKF PREVIEW SAVE PDF]',e);window.bkAlert&&window.bkAlert('Simpan PDF belum dapat dibuka: '+(e?.message||e))}
-   finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide();dl.disabled=false;dl.dataset.busy='0'}
+   // Overlay khusus ini berada di atas toolbar Preview dan tidak bergantung
+   // pada implementasi indikator global yang mungkin tertimpa modul lain.
+   showAlbumPdfLoading('Menyiapkan dokumen dan foto...');
+   try{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await downloadPreviewFrame(f,title,opt);
+    updateAlbumPdfLoading('PDF selesai dibuat. Unduhan telah dimulai.');
+    await new Promise(resolve=>setTimeout(resolve,650));
+   }catch(e){console.error('[BKF PREVIEW SAVE PDF]',e);updateAlbumPdfLoading('Pembuatan PDF gagal. Silakan coba kembali.');await new Promise(resolve=>setTimeout(resolve,900));window.bkAlert&&window.bkAlert('Simpan PDF belum dapat dibuat: '+(e?.message||e))}
+   finally{hideAlbumPdfLoading();dl.disabled=false;dl.dataset.busy='0'}
  };
- f.srcdoc=previewHtml(html,opt);
- f.addEventListener('load',async()=>{try{const doc=f.contentDocument;if(opt.qr)await renderQr(doc);await waitImages(doc)}catch(e){console.warn('[BKF PREVIEW]',e)}finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide()}},{once:true});
+ await new Promise((resolve,reject)=>{
+  let settled=false;const finish=err=>{if(settled)return;settled=true;clearTimeout(timer);err?reject(err):resolve()};
+  const timer=setTimeout(()=>finish(new Error('Preview PDF terlalu lama dimuat.')),30000);
+  f.addEventListener('load',async()=>{try{const doc=f.contentDocument;if(!doc?.body)throw new Error('Isi Preview tidak tersedia.');if(opt.qr)await renderQr(doc);await waitImages(doc);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));finish()}catch(e){finish(e)}},{once:true});
+  f.srcdoc=previewHtml(html,opt);
+ });
  return viewer
 }
 async function bkfMakeTextPdfV1(html,title,opt={}){
@@ -7381,6 +7435,7 @@ async function bkfMakeTextPdfV1(html,title,opt={}){
   const mmToPt=2.83464567, pageSize={width:Number(size[0])*mmToPt,height:Number(size[1])*mmToPt};
   const margin=Number(opt.pdfMarginMm??10)*mmToPt;
   const dd={content,pageSize,pageOrientation:orient,pageMargins:[margin,margin,margin,margin],defaultStyle:{font:'Roboto',fontSize:9,color:'#222'},styles:{header:{bold:true,fontSize:14},tableHeader:{bold:true,fillColor:'#eeeeee'}},footer:opt.pdfFooter||((currentPage,pageCount)=>({columns:[{text:'BK FUSPAQ NU Kecamatan Rowosari',alignment:'left'},{text:'Halaman '+currentPage+' / '+pageCount,alignment:'right'}],margin:[margin,5,margin,0],fontSize:8,color:'#47574d'}))};
+  pdfProgress(opt,'Menyusun dan menyimpan berkas PDF...');
   const filename=(String(title||'dokumen').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'dokumen')+'.pdf';
   await new Promise((resolve,reject)=>{try{window.pdfMake.createPdf(dd).download(filename,resolve)}catch(e){reject(e)}});
  }finally{iframe.remove()}
@@ -7407,13 +7462,14 @@ async function makePdf(html,title,opt={},sourceDoc=null){
    iframe=document.createElement('iframe');iframe.className='bkf-document-pdf-frame';
    iframe.style.cssText='position:fixed;left:-100000px;top:0;width:'+captureWidthPx+'px;height:'+Math.ceil(contentHeightMm*cssPxPerMm*2)+'px;border:0;background:#fff;pointer-events:none';
    document.body.appendChild(iframe);
-   await new Promise((resolve,reject)=>{let done=false;const ok=()=>{if(done)return;done=true;resolve()};const bad=()=>{if(done)return;done=true;reject(new Error('Dokumen PDF tidak berhasil dimuat.'))};iframe.onload=ok;iframe.onerror=bad;iframe.srcdoc=html;setTimeout(ok,10000)});
+   await new Promise((resolve,reject)=>{let done=false;const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);err?reject(err):resolve()};iframe.onload=()=>finish();iframe.onerror=()=>finish(new Error('Dokumen PDF tidak berhasil dimuat.'));const timer=setTimeout(()=>finish(new Error('Waktu pemuatan dokumen PDF habis.')),15000);iframe.srcdoc=html});
    doc=iframe.contentDocument;
   }
-  if(!doc?.body)throw new Error('Dokumen tidak tersedia');
+  if(!doc?.body||!doc.defaultView||doc.defaultView.document!==doc)throw new Error('Dokumen PDF tidak terhubung ke jendela browser. Silakan ulangi Simpan PDF.');
   if(opt.qr&&!sourceDoc)await renderQr(doc);
   // Pastikan seluruh foto siap sebelum rasterisasi, termasuk saat memakai
   // dokumen Preview yang sudah terbuka.
+  pdfProgress(opt,'Memuat foto dan halaman '+(opt.progressLabel||'PDF')+'...');
   await waitImages(doc);
   // Dokumen khusus dapat meminta aturan tata letak PDF yang tetap, tanpa
   // mengubah tampilan Preview responsif di layar ponsel.
@@ -7423,28 +7479,9 @@ async function makePdf(html,title,opt={},sourceDoc=null){
    pdfOverrideStyle.textContent=String(opt.pdfOverrideCss);
    (doc.head||doc.documentElement).appendChild(pdfOverrideStyle);
   }
-  // Opsi khusus dokumen tertentu: ubah piksel foto hanya saat membuat PDF.
-  // Sumber gambar asli dipulihkan sesudah proses sehingga preview dan data asli tetap berwarna.
-  if(opt.grayscaleImages){
-   const selector=opt.grayscaleSelector||'img';
-   for(const img of [...doc.querySelectorAll(selector)]){
-    if(!img.complete||!img.naturalWidth||!img.naturalHeight)continue;
-    const originalSrc=img.getAttribute('src');
-    const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    if(!ctx)throw new Error('Pemrosesan foto hitam putih tidak tersedia.');
-    try{
-     ctx.drawImage(img,0,0,canvas.width,canvas.height);
-     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-     const data=pixels.data;
-     for(let i=0;i<data.length;i+=4){const y=Math.round(data[i]*0.2126+data[i+1]*0.7152+data[i+2]*0.0722);data[i]=data[i+1]=data[i+2]=y;}
-     ctx.putImageData(pixels,0,0);
-     restoreImageSources.push({img,src:originalSrc});
-     img.src=canvas.toDataURL('image/png');
-    }catch(err){throw new Error('Foto tidak dapat dikonversi menjadi hitam putih. Periksa izin akses gambar, lalu coba lagi. ('+(err?.message||err)+')')}
-   }
-   await waitImages(doc);
-  }
+  // Grayscale diterapkan langsung pada piksel canvas hasil html2canvas.
+  // CSS filter tidak andal karena html2canvas tidak selalu merender filter.
+  if(opt.grayscaleImages)pdfProgress(opt,'Menyiapkan grayscale untuk hasil PDF...');
   if(sourceDoc){
    const targets=[doc.documentElement,doc.body,...doc.querySelectorAll('.bkf-preview-stage,.bkf-preview-scale')];
    for(const el of targets){if(!el||restorePreviewStyles.some(x=>x.el===el))continue;restorePreviewStyles.push({el,style:el.getAttribute('style')});}
@@ -7456,24 +7493,41 @@ async function makePdf(html,title,opt={},sourceDoc=null){
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   }
   await new Promise(r=>setTimeout(r,sourceDoc?100:400));
+  pdfProgress(opt,'Menyiapkan mesin pembuat PDF...');
   await loadLib('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','html2canvas');
   await loadLib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','jspdf');
   const pdf=new jspdf.jsPDF({orientation,unit:'mm',format:size});
   const selectors=opt.pageSelector?[...doc.querySelectorAll(opt.pageSelector)]:[];
   if(opt.pageSelector&&!selectors.length)throw new Error('Tidak ada halaman dokumen yang dapat dibuat ('+opt.pageSelector+').');
   const capture=async node=>{
-   const c=await html2canvas(node,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,imageTimeout:20000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:captureWidthPx});
+   if(!node||!node.isConnected||node.ownerDocument!==doc||!doc.defaultView||doc.defaultView.document!==doc)
+     throw new Error('Lembar PDF tidak lagi terhubung ke dokumen aktif.');
+   const c=await html2canvas(node,{window:doc.defaultView,scale:Math.max(1,Math.min(2,Number(opt.rasterScale)||2)),useCORS:true,allowTaint:false,backgroundColor:'#fff',logging:false,imageTimeout:8000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:captureWidthPx});
    if(!c.width||!c.height)throw new Error('Lembar tidak memiliki ukuran yang dapat dicetak.');
+   if(opt.grayscaleImages){
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw new Error('Canvas grayscale tidak tersedia.');
+    const frame=ctx.getImageData(0,0,c.width,c.height),px=frame.data;
+    for(let p=0;p<px.length;p+=4){
+     const gray=Math.round(.299*px[p]+.587*px[p+1]+.114*px[p+2]);
+     px[p]=gray;px[p+1]=gray;px[p+2]=gray;
+    }
+    ctx.putImageData(frame,0,0);
+   }
    return c;
   };
   if(selectors.length){
    // Satu elemen yang ditandai sebagai lembar = satu halaman PDF. Ini menjaga
    // format khusus kartu ujian, foto wisuda, dan Album Kenangan.
    for(let i=0;i<selectors.length;i++){
+    pdfProgress(opt,'Membuat '+opt.progressLabel+' · halaman '+(i+1)+' dari '+selectors.length+'...');
+    await new Promise(resolve=>requestAnimationFrame(resolve));
     const c=await capture(selectors[i]);
     if(i)pdf.addPage(size,orientation);
     const ratio=Math.min(pageWidthMm/c.width,pageHeightMm/c.height),w=c.width*ratio,h=c.height*ratio;
-    pdf.addImage(c.toDataURL('image/jpeg',.96),'JPEG',(pageWidthMm-w)/2,(pageHeightMm-h)/2,w,h,undefined,'FAST');
+    const pageImage=c.toDataURL('image/jpeg',Math.max(.78,Math.min(.94,Number(opt.jpegQuality)||.90)));
+    pdf.addImage(pageImage,'JPEG',(pageWidthMm-w)/2,(pageHeightMm-h)/2,w,h,undefined,'FAST');
+    c.width=0;c.height=0;
    }
   }else{
    // Dokumen biasa (laporan/tabel/struk) dipotret pada lebar kertas target,
@@ -7501,7 +7555,7 @@ async function makePdf(html,title,opt={},sourceDoc=null){
   if(!saved){const blob=pdf.output('blob'),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
  }finally{
   for(const item of restoreImageSources){if(item.src===null)item.img.removeAttribute('src');else item.img.setAttribute('src',item.src)}
-  for(const item of restorePreviewStyles){if(item.style===null)item.el.removeAttribute('style');else item.el.setAttribute('style',item.style)}
+  for(const item of restorePreviewStyles){if(item.remove)item.el.remove();else if(item.style===null)item.el.removeAttribute('style');else item.el.setAttribute('style',item.style)}
   if(pdfOverrideStyle)pdfOverrideStyle.remove();
   if(iframe)iframe.remove();
  }
