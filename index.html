@@ -9640,3 +9640,132 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
   };
 })();
 </script>
+
+<script id="bkf-graduation-invitations-v703">
+(function(){
+ 'use strict';
+ const db=()=>window.sb;
+ const esc=window.esc||((v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+ const toast=(m,t='success')=>window.v12Toast?window.v12Toast(m,t):window.bkAlert&&window.bkAlert(m,t);
+ const canManage=()=>typeof state!=='undefined'&&Array.isArray(state.roles)&&state.roles.some(r=>['KETUA','SEKRETARIS'].includes(String(r).toUpperCase()));
+ const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+ const dateLong=v=>{if(!v)return '-';const d=new Date(v);if(Number.isNaN(d.getTime()))return '-';let w=new Intl.DateTimeFormat('id-ID',{weekday:'long',timeZone:'Asia/Jakarta'}).format(d);if(w.toLowerCase()==='minggu')w='Ahad';return `${w}, ${new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(d)}`};
+ const dateShort=v=>{const d=new Date(`${v}T12:00:00+07:00`);return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(d)};
+ const time=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'}).format(d).replace('.',':')};
+ const one=x=>Array.isArray(x)?x[0]||null:x||null;
+ async function loadEvents(){
+  const q=await db().from('graduation_events').select('id,activity_id,theme,graduation_status,registration_status,registration_deadline,activities:activity_id(id,name,start_at,end_at,venue)').order('registration_deadline',{ascending:false,nullsFirst:false}).limit(100);
+  if(q.error)throw q.error;
+  return (q.data||[]).map(e=>({...e,activity:one(e.activities)})).filter(e=>e.activity);
+ }
+ function eventLabel(e){const a=e.activity||{};return `${a.name||e.theme||'Wisuda'} · ${a.start_at?dateLong(a.start_at):'Tanggal belum diisi'}`}
+ async function openModal(){
+  if(!canManage()){toast('Pembuatan surat undangan hanya dapat dilakukan Ketua atau Sekretaris.','error');return}
+  document.getElementById('bkfGradInviteModalV701')?.remove();
+  const host=document.createElement('div');host.innerHTML=`<div class="backdrop" id="bkfGradInviteModalV701"><div class="modal-sheet" style="max-width:680px"><div class="row"><div><h3>Surat Undangan Wisuda</h3><div class="small muted">Buat surat berdasarkan kegiatan Wisuda yang terdaftar.</div></div><button class="btn secondary" type="button" id="bkfGradInviteCloseV701">Tutup</button></div><div class="field"><label for="bkfGradInviteEventV701">Kegiatan Wisuda</label><select id="bkfGradInviteEventV701" required><option value="">Memuat kegiatan...</option></select></div><div class="grid grid2"><div class="field"><label for="bkfGradInviteTypeV701">Jenis undangan</label><select id="bkfGradInviteTypeV701"><option value="guardian">Wali santri peserta wisuda</option><option value="institution">Kepala lembaga dan Ustadz/Ustadzah</option></select></div><div class="field"><label for="bkfGradInviteDateV701">Tanggal surat</label><input id="bkfGradInviteDateV701" type="date" value="${localToday()}" required></div></div><div class="field"><label for="bkfGradInviteNumberV701">Nomor surat</label><input id="bkfGradInviteNumberV701" placeholder="Contoh: 020/BK-FUSPAQ/RWS/I/2027" maxlength="100" required><div class="small muted">Nomor yang sama digunakan pada seluruh salinan dalam satu hasil PDF. Nomor diisi mengikuti administrasi surat yang berlaku.</div></div><div class="notice small">Setiap wali santri mendapat satu surat per peserta. Untuk undangan lembaga, satu surat ditujukan bersama kepada kepala lembaga dan seluruh Ustadz/Ustadzah pada lembaga tersebut. Setiap surat akan diberi QR Code unik untuk memeriksa keaslian dan data pengesahannya.</div><label class="small" style="display:flex;align-items:flex-start;gap:9px;margin-top:12px"><input id="bkfGradInviteApproveV703" type="checkbox" style="margin-top:3px;flex:0 0 auto"><span>Saya menyetujui penerbitan surat undangan ini atas kewenangan saya sebagai Ketua/Sekretaris. Data persetujuan dan waktu penerbitan akan dicatat oleh SIMFAQ.</span></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" type="button" id="bkfGradInviteGenerateV701">Buat Pratinjau PDF</button></div><p id="bkfGradInviteMsgV701" class="small muted" aria-live="polite"></p></div></div>`;
+  document.body.appendChild(host.firstElementChild);
+  const modal=document.getElementById('bkfGradInviteModalV701'),select=document.getElementById('bkfGradInviteEventV701'),msg=document.getElementById('bkfGradInviteMsgV701'),btn=document.getElementById('bkfGradInviteGenerateV701');
+  document.getElementById('bkfGradInviteCloseV701').onclick=()=>modal.remove();
+  try{const events=await loadEvents();select.innerHTML='<option value="">Pilih kegiatan wisuda</option>'+events.map(e=>`<option value="${esc(e.id)}">${esc(eventLabel(e))}</option>`).join('');if(!events.length)msg.textContent='Belum ada kegiatan wisuda yang terhubung dengan daftar Kegiatan.';}
+  catch(e){select.innerHTML='<option value="">Gagal memuat kegiatan</option>';msg.className='small error';msg.textContent='Kegiatan gagal dimuat: '+String(e?.message||e)}
+  btn.onclick=async()=>{
+   if(!canManage())return;
+   const eventId=select.value,kind=document.getElementById('bkfGradInviteTypeV701').value,letterDate=document.getElementById('bkfGradInviteDateV701').value,letterNumber=document.getElementById('bkfGradInviteNumberV701').value.trim();
+   if(!eventId||!letterDate||!letterNumber){msg.className='small error';msg.textContent='Pilih kegiatan, tanggal surat, dan isi nomor surat terlebih dahulu.';return}
+   if(!document.getElementById('bkfGradInviteApproveV703')?.checked){msg.className='small error';msg.textContent='Centang persetujuan penerbitan surat terlebih dahulu.';return}
+   btn.disabled=true;btn.textContent='Menyiapkan surat...';msg.className='small muted';msg.textContent='Mengambil data penerima dan penandatangan...';
+   try{await generate(eventId,kind,letterDate,letterNumber);msg.textContent='Pratinjau PDF berhasil disiapkan.';}
+   catch(e){console.error('[BKF UNDANGAN WISUDA V701]',e);msg.className='small error';msg.textContent='Surat belum dapat dibuat: '+String(e?.message||e);toast('Surat undangan belum dapat dibuat: '+String(e?.message||e),'error')}
+   finally{btn.disabled=false;btn.textContent='Buat Pratinjau PDF'}
+  };
+ }
+ async function generate(eventId,kind,letterDate,letterNumber){
+  const eventQ=await db().from('graduation_events').select('id,activity_id,theme,activities:activity_id(id,name,start_at,end_at,venue)').eq('id',eventId).maybeSingle();
+  if(eventQ.error)throw eventQ.error;if(!eventQ.data)throw new Error('Kegiatan Wisuda tidak ditemukan.');
+  const a=one(eventQ.data.activities);if(!a?.start_at)throw new Error('Tanggal dan waktu mulai belum diisi pada daftar Kegiatan.');if(!String(a.venue||'').trim())throw new Error('Tempat kegiatan belum diisi pada daftar Kegiatan.');
+  const [org,signQ]=await Promise.all([
+   typeof window.bkfGetOrganizationForPrint==='function'?window.bkfGetOrganizationForPrint():Promise.resolve({name:'BK FUSPAQ NU',address:'',email:'',phone:'',logo_url:''}),
+   db().from('management_people').select('full_name,role_code,status').eq('status','ACTIVE').order('full_name')
+  ]);
+  if(signQ.error)throw signQ.error;
+  const signRows=signQ.data||[],pick=code=>signRows.find(x=>String(x.role_code||'').toUpperCase()===code)?.full_name||'';
+  const chair=pick('KETUA'),secretary=pick('SEKRETARIS');
+  if(!chair||!secretary)throw new Error('Nama Ketua dan/atau Sekretaris aktif belum lengkap pada data Kepengurusan.');
+  let recipients=[];
+  if(kind==='guardian'){
+   const q=await db().from('graduation_registrations').select('id,institution_id,graduation_participants(id,name,guardian_name,status)').eq('graduation_event_id',eventId);
+   if(q.error)throw q.error;
+   const instIds=[...new Set((q.data||[]).map(x=>x.institution_id).filter(Boolean))];
+   const iq=instIds.length?await db().from('institutions').select('id,name').in('id',instIds):{data:[],error:null};if(iq.error)throw iq.error;
+   const names=new Map((iq.data||[]).map(x=>[x.id,x.name]));
+   recipients=(q.data||[]).flatMap(r=>(r.graduation_participants||[]).filter(p=>String(p.status||'').toUpperCase()!=='BATAL').map(p=>({kind:'guardian',name:p.name||'-',guardian:p.guardian_name||'',institution:names.get(r.institution_id)||'-'})));
+   if(!recipients.length)throw new Error('Tidak ada peserta wisuda aktif untuk kegiatan yang dipilih.');
+  }else{
+   const q=await db().from('institutions').select('id,name,head_name,code').eq('status','ACTIVE').order('name');if(q.error)throw q.error;
+   recipients=(q.data||[]).filter(x=>!String(x.code||'').toUpperCase().startsWith('DEMO-')).map(x=>({kind:'institution',institution:x.name||'-',head:x.head_name||''}));
+   if(!recipients.length)throw new Error('Tidak ada lembaga aktif yang terdaftar.');
+  }
+  const E=esc,eventName=a.name||eventQ.data.theme||'Wisuda Bersama BK FUSPAQ NU Kecamatan Rowosari';
+  const startDate=dateLong(a.start_at),startTime=time(a.start_at),endTime=time(a.end_at);
+  const when=`Pukul ${startTime} WIB${endTime?' s.d. Pukul '+endTime+' WIB':' s.d. selesai'}`;
+  const kop=typeof window.bkfPrintKop==='function'?window.bkfPrintKop(org,''):'';
+  const sharedCss=typeof window.bkfPrintCss==='function'?window.bkfPrintCss():'';
+  const letterRecords=recipients.map(r=>({recipient:kind==='guardian'?`Bapak/Ibu Wali Santri ${r.name} / ${r.institution}`:`Bapak/Ibu Kepala Lembaga beserta Ustadz/Ustadzah ${r.institution}`,institution:r.institution||''}));
+  const approvalPayload={letter_type:kind,letter_number:letterNumber,letter_date:letterDate,event_name:eventName,event_date:startDate,event_time:when,venue:a.venue,chair_name:chair,secretary_name:secretary,letters:letterRecords};
+  const approvalQ=await db().rpc('create_graduation_invitation_verifications',{p_payload:approvalPayload});
+  if(approvalQ.error)throw approvalQ.error;
+  const approvalRows=approvalQ.data||[];
+  if(approvalRows.length!==recipients.length)throw new Error('Catatan verifikasi surat tidak lengkap. Silakan ulangi proses.');
+  const approvedRecipients=recipients.map((r,i)=>({...r,verification:approvalRows[i]}));
+  const pages=approvedRecipients.map((r,i)=>{
+   const destination=kind==='guardian'?`Bapak/Ibu Wali Santri ${r.name} / ${r.institution}`:`Bapak/Ibu Kepala Lembaga beserta Ustadz/Ustadzah ${r.institution}`;
+   const invitee=kind==='guardian'?`Bapak/Ibu Wali Santri ${E(r.name)} dari ${E(r.institution)}`:`Bapak/Ibu Kepala Lembaga beserta seluruh Ustadz/Ustadzah ${E(r.institution)}`;
+   const verifyUrl=new URL(window.location.href);verifyUrl.search='';verifyUrl.hash='';verifyUrl.searchParams.set('simfaq_verifikasi_undangan',r.verification.token);
+   const qrBlock=`<div class="bkf701-verification"><div class="bkf-card-qr" data-value="${E(verifyUrl.toString())}" aria-label="QR Code verifikasi surat"></div><div><strong>Verifikasi surat</strong><br>Scan QR Code untuk memeriksa keaslian surat.<br><span>Disetujui secara elektronik oleh ${E(r.verification.approved_by_name)} (${E(r.verification.approved_by_role)})</span></div></div>`;
+   return `<section class="bkf701-page"><div class="bkf701-date">Rowosari, ${E(dateShort(letterDate))}</div><div class="bkf701-meta"><div>Nomor&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${E(letterNumber)}</div><div>Lampiran&nbsp;&nbsp;: -</div><div>Perihal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>Undangan Wisuda Bersama BK FUSPAQ NU Kecamatan Rowosari</strong></div></div><p>Kepada Yth.<br><strong>${E(destination)}</strong><br>di<br>&nbsp;&nbsp;&nbsp;Tempat</p><p class="bkf701-greeting"><strong>Assalamu'alaikum Warahmatullahi Wabarakatuh.</strong></p><p class="bkf701-indent">Bismillahirrahmanirrahim. Puji syukur kita panjatkan ke hadirat Allah SWT atas limpahan rahmat, taufik, dan hidayah-Nya. Shalawat serta salam semoga senantiasa tercurah kepada junjungan kita Nabi Agung Muhammad SAW, keluarga, sahabat, serta para pengikutnya hingga akhir zaman.</p><p class="bkf701-indent">Sehubungan dengan akan dilaksanakannya kegiatan <strong>${E(eventName)}</strong>, bersama ini kami mengharap dengan hormat kehadiran ${invitee} pada acara yang insyaallah akan diselenggarakan pada:</p><div class="bkf701-details"><div><span>Hari/Tanggal</span><b>: ${E(startDate)}</b></div><div><span>Waktu</span><b>: ${E(when)}</b></div><div><span>Tempat</span><b>: ${E(a.venue)}</b></div><div><span>Acara</span><b>: ${E(eventName)}</b></div></div><p class="bkf701-indent">Demikian surat undangan ini kami sampaikan. Atas perhatian, doa restu, serta kehadiran Bapak/Ibu tepat pada waktunya, kami mengucapkan terima kasih. Semoga Allah SWT senantiasa meridai langkah kita bersama.</p><p class="bkf701-closing"><strong>Wallahul Muwaffiq Ilaa Aqwamith Thariq.<br>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</strong></p><div class="bkf701-sign-title">Mengetahui,</div><div class="bkf701-signs"><div><div>Ketua BK FUSPAQ NU<br>Kecamatan Rowosari</div><div class="bkf701-sign-space"></div><strong>${E(chair)}</strong></div><div><div>Sekretaris</div><div class="bkf701-sign-space"></div><strong>${E(secretary)}</strong></div></div>${qrBlock}</section>`;
+  }).join('');
+  // V702: setiap surat adalah satu lembar fisik A4; aturan kop bersama dimuat
+  // lebih dahulu agar ukuran halaman khusus undangan menjadi aturan terakhir.
+  const pageCss=`@page{size:210mm 297mm;margin:0}html,body{width:210mm!important;min-width:210mm!important;margin:0!important;padding:0!important;background:#fff!important}body{font-family:"Times New Roman",serif;color:#111;font-size:11pt;line-height:1.42}.bkf701-page{position:relative;display:block;width:210mm;height:297mm;min-height:297mm;box-sizing:border-box;padding:17mm 19mm 16mm;margin:0;background:#fff;page-break-after:always;break-after:page}.bkf701-page:last-child{page-break-after:auto;break-after:auto}.bkf701-date{text-align:right;margin:0 0 8mm}.bkf701-meta{margin:0 0 7mm;line-height:1.5}.bkf701-page p{margin:0 0 4mm;text-align:justify}.bkf701-greeting{text-align:left!important;margin-top:2mm!important}.bkf701-indent{text-indent:9mm}.bkf701-details{margin:4mm 0 5mm 9mm}.bkf701-details>div{display:grid;grid-template-columns:34mm 1fr;margin:1.5mm 0}.bkf701-details span{white-space:nowrap}.bkf701-closing{margin-top:4mm!important;text-align:left!important}.bkf701-sign-title{text-align:center;margin-top:9mm}.bkf701-signs{display:grid;grid-template-columns:1fr 1fr;gap:18mm;margin-top:4mm;text-align:center;font-size:10pt;break-inside:avoid;page-break-inside:avoid}.bkf701-sign-space{height:18mm}.bkf701-signs strong{text-decoration:underline}.bkf701-verification{display:flex;justify-content:flex-end;align-items:center;gap:3mm;margin-top:4mm;font-size:8pt;line-height:1.25;break-inside:avoid;page-break-inside:avoid}.bkf701-verification .bkf-card-qr{width:25mm;height:25mm;flex:0 0 25mm}.bkf701-verification .bkf-card-qr img,.bkf701-verification .bkf-card-qr canvas{width:25mm!important;height:25mm!important}.bkf701-verification>div:last-child{max-width:58mm}.bkf701-verification span{font-size:7.5pt}@media print{html,body{width:210mm!important}.bkf701-page{width:210mm!important;height:297mm!important;break-inside:avoid;page-break-inside:avoid}.bkf108-kop{break-inside:avoid;page-break-inside:avoid}}`;
+  const css=`${sharedCss}${pageCss}`;
+  const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Surat Undangan Wisuda - ${E(kind==='guardian'?'Wali Santri':'Lembaga')}</title><style>${css}</style></head><body>${pages.replace(/<section class="bkf701-page">/g,`<section class="bkf701-page">${kop}`)}</body></html>`;
+  if(typeof window.bkfDocumentViewerV183!=='function')throw new Error('Mesin pratinjau PDF SIMFAQ belum tersedia.');
+  return window.bkfDocumentViewerV183(html,`Undangan Wisuda - ${kind==='guardian'?'Wali Santri':'Lembaga'}`,{
+   pdfSize:[210,297],pdfOrientation:'portrait',pageSelector:'.bkf701-page',qr:true,
+   rasterScale:2,jpegQuality:.92,progressLabel:'PDF Undangan Wisuda',
+   previewCss:pageCss
+  });
+ }
+ const oldShow=window.showGraduation;
+ if(typeof oldShow==='function')window.showGraduation=async function(){
+  const result=await oldShow.apply(this,arguments);
+  if(!canManage())return result;
+  const toolbar=document.querySelector('#page .v14-toolbar');if(!toolbar||document.getElementById('bkfGradInviteOpenV701'))return result;
+  const b=document.createElement('button');b.type='button';b.id='bkfGradInviteOpenV701';b.className='btn secondary';b.textContent='Surat Undangan';b.addEventListener('click',()=>openModal().catch(e=>toast(String(e?.message||e),'error')));toolbar.appendChild(b);
+  return result;
+ };
+ async function showPublicVerification(){
+  const token=new URLSearchParams(window.location.search).get('simfaq_verifikasi_undangan');
+  if(!token)return;
+  document.getElementById('bkfGradInviteVerifyV703')?.remove();
+  const wrap=document.createElement('div');wrap.id='bkfGradInviteVerifyV703';
+  wrap.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  wrap.innerHTML=`<div style="width:min(100%,560px);max-height:92vh;overflow:auto;background:#fff;color:#17211b;border-radius:14px;padding:22px;box-shadow:0 12px 45px rgba(0,0,0,.28);font:14px/1.5 Arial,sans-serif"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong style="font-size:18px">Verifikasi Surat Undangan</strong><button type="button" id="bkfGradInviteVerifyCloseV703" style="border:1px solid #bbb;border-radius:8px;background:#fff;padding:7px 12px">Tutup</button></div><div id="bkfGradInviteVerifyBodyV703" style="padding-top:16px">Memeriksa data surat pada SIMFAQ...</div><p style="font-size:11px;color:#68736b;border-top:1px solid #ddd;padding-top:12px;margin-top:18px">Halaman ini memeriksa catatan penerbitan surat pada SIMFAQ. Verifikasi ini merupakan pengesahan administrasi elektronik internal dan bukan sertifikat Tanda Tangan Elektronik tersertifikasi.</p></div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('bkfGradInviteVerifyCloseV703').onclick=()=>wrap.remove();
+  const body=document.getElementById('bkfGradInviteVerifyBodyV703');
+  try{
+   const q=await db().rpc('verify_graduation_invitation',{p_token:token});
+   if(q.error)throw q.error;
+   const r=Array.isArray(q.data)?q.data[0]:q.data;
+   if(!r||!r.verified){body.innerHTML='<div style="padding:14px;border-radius:9px;background:#fff0ef;color:#9a2424"><strong>Surat tidak dapat diverifikasi.</strong><br>Kode tidak ditemukan, atau surat telah dicabut.</div>';return}
+   const val=x=>esc(x||'-');
+   const dateText=x=>{if(!x)return '-';const d=new Date(x+'T12:00:00+07:00');return Number.isNaN(d.getTime())?val(x):new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(d)};
+   body.innerHTML=`<div style="padding:14px;border-radius:9px;background:#eaf7ed;color:#176335;margin-bottom:14px"><strong>✓ SURAT TERVERIFIKASI</strong><br>Data surat ini tercatat dan berstatus sah/aktif dalam sistem administrasi SIMFAQ.</div><div style="display:grid;grid-template-columns:130px 1fr;gap:8px 10px"><strong>Nomor surat</strong><span>${val(r.letter_number)}</span><strong>Tanggal surat</strong><span>${dateText(r.letter_date)}</span><strong>Penerima</strong><span>${val(r.recipient)}</span><strong>Lembaga</strong><span>${val(r.institution)}</span><strong>Kegiatan</strong><span>${val(r.event_name)}</span><strong>Hari/tanggal</strong><span>${val(r.event_date)}</span><strong>Waktu</strong><span>${val(r.event_time)}</span><strong>Tempat</strong><span>${val(r.venue)}</span><strong>Ketua</strong><span>${val(r.chair_name)}</span><strong>Sekretaris</strong><span>${val(r.secretary_name)}</span><strong>Disetujui oleh</strong><span>${val(r.approved_by_name)} (${val(r.approved_by_role)})</span><strong>Waktu persetujuan</strong><span>${r.approved_at?new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeStyle:'short',timeZone:'Asia/Jakarta'}).format(new Date(r.approved_at))+' WIB':'-'}</span></div>`;
+  }catch(e){body.innerHTML='<div style="padding:14px;border-radius:9px;background:#fff0ef;color:#9a2424"><strong>Verifikasi belum dapat dilakukan.</strong><br>'+esc(e?.message||e)+'</div>';}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showPublicVerification,{once:true});else showPublicVerification();
+ window.bkfOpenGraduationInvitationsV701=openModal;
+ window.__BKF_GRADUATION_INVITATIONS_V703__={version:'V703',placement:'Wisuda',guardian:'one-letter-per-active-graduation-participant',institution:'one-letter-per-active-non-demo-institution',header:'reuse-central-left-aligned-kop',signatories:'active-management-people',approval:'authenticated-chair-or-secretary-recorded-by-database',qr:'unique-per-letter-public-verification',databaseWrites:'verification-records-only'};
+})();
+</script>
