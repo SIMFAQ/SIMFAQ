@@ -446,24 +446,7 @@ async function login(e){e.preventDefault();sb=window.sb||sb;if(!sb){renderLogin(
 async function forgotPassword(){if(!sb)return renderLogin('Koneksi layanan belum siap.');const email=String(document.getElementById('loginEmail')?.value||'').trim();if(!email)return renderLogin('Masukkan email akun terlebih dahulu.');const redirectTo=bkAuthRedirectUrl();if(!redirectTo)return renderLogin('Pemulihan kata sandi memerlukan alamat web (http/https). Jika aplikasi dibuka sebagai file HTML langsung, jalankan melalui server lokal terlebih dahulu.');const btn=document.getElementById('forgotPasswordBtn');if(btn){btn.disabled=true;btn.textContent='Mengirim tautan…'}try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});if(error){renderLogin(friendlyError(error));return}renderLogin('',`Tautan pemulihan telah dikirim ke ${email}. Buka tautan tersebut untuk membuat kata sandi baru.`)}catch(err){renderLogin(friendlyError(err)||'Tautan pemulihan gagal dikirim. Periksa koneksi lalu coba lagi.')}}
 async function completeRecovery(e){e.preventDefault();const a=document.getElementById('newPassword')?.value||'',b=document.getElementById('confirmPassword')?.value||'';if(a.length<8)return renderRecovery('Kata sandi minimal 8 karakter.');if(a!==b)return renderRecovery('Konfirmasi kata sandi tidak sama.');const btn=document.getElementById('recoverySubmit');if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}try{const {error}=await sb.auth.updateUser({password:a});if(error){renderRecovery(friendlyError(error));return}const out=await sb.auth.signOut();if(out?.error){renderRecovery('Kata sandi berhasil diperbarui, tetapi sesi belum dapat ditutup. Silakan kembali ke halaman login.');return}renderLogin('', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.')}catch(err){renderRecovery(friendlyError(err)||'Kata sandi belum berhasil diperbarui. Periksa koneksi lalu coba lagi.')}}
 function initAuthRecovery(){if(!sb)return;sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')setTimeout(()=>renderRecovery(),0)});const hasRecovery=window.location.hash.includes('type=recovery')||new URLSearchParams(window.location.search).get('type')==='recovery';if(hasRecovery)setTimeout(()=>renderRecovery(),0)}
-async function boot(){
-  if(cfg.supabasePublishableKey==='REPLACE_WITH_PROJECT_PUBLISHABLE_KEY')return renderLogin('Publishable key belum dikonfigurasi.');
-  let client=window.sb||sb;
-  for(let i=0;!client&&i<60;i++){try{if(window.__bkInitSupabase)window.__bkInitSupabase();}catch(_){};client=window.sb||null;if(!client)await new Promise(r=>setTimeout(r,200));}
-  if(!client)return renderLogin('Layanan sistem belum siap. Silakan muat ulang halaman.');
-  sb=client;window.sb=client;
-  let session=null;
-  try{const r=await client.auth.getSession();if(r.error)throw r.error;session=r.data?.session||null;}catch(e){console.warn('[BK AUTH SESSION]',e);}
-  if(!session){
-    try{const r=await client.auth.getUser();if(r.error)throw r.error;state.user=r.data?.user||null;}catch(e){state.user=null;}
-    if(!state.user)return renderLogin();
-  }else state.user=session.user;
-  await loadIdentity();renderShell();
-  // Pulihkan pendaftaran push untuk akun yang baru masuk tanpa meminta izin ulang.
-  try{const pushSync=window.bkfSyncPushSubscription?.();if(pushSync?.catch)pushSync.catch(e=>console.warn("[BK PUSH SYNC]",e))}catch(e){console.warn("[BK PUSH SYNC]",e)}
-  navigate(state.route||'home');
-  if(window.__BKF_CARD_QUERY__&&typeof window.bkfShowCardValidation==='function')setTimeout(()=>window.bkfShowCardValidation(window.__BKF_CARD_QUERY__),0);
-}
+
 initAuthRecovery();
 try{if(typeof window.bkfHandleCardQuery==='function')window.bkfHandleCardQuery()}catch(_){}
 
@@ -806,7 +789,6 @@ function renderShell(){
 function listPage(title,desc,body){page().innerHTML=`<div class="card"><div class="row"><div>${moduleHead(title==='Wisuda'?'graduation':title==='Keuangan'?'finance':title==='Pengguna'?'users':title==='Pengaturan'?'settings':title==='Lembaga'?'institutions':title==='Pengurus'?'management':'home',title,desc)}</div><button class="btn secondary" onclick="navigate('home')">${icon('home')} Beranda</button></div></div>${body}`}
 function compressPhoto(file,cb){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),w=480,h=Math.round(w*4/3);c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);const scale=Math.max(w/im.width,h/im.height),nw=im.width*scale,nh=im.height*scale;ctx.drawImage(im,(w-nw)/2,(h-nh)/2,nw,nh);cb(c.toDataURL('image/jpeg',.78))};im.src=r.result};r.readAsDataURL(file)}
 function billWhatsApp(x,inst){const bendahara=window._bendaharaPhone||'-';const ketua=window._ketuaName||'Ketua BK FUSPAQ NU';const rincian=x?.details||`Nomor tagihan: ${x?.bill_number||'-'}\nTotal: ${fmt(x?.total_amount)}\nSisa: ${fmt(x?.outstanding_amount)}`;const today=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});const kec=inst?.district||'Rowosari';const msg=`Assalamualaikum Wr Wb.\nBapak/ Ibu ${inst?.head_name||'Kepala/Operator'} Selaku kepala/operator lembaga ${inst?.name||'-'} Alamat ${inst?.address||'-'}.\n\nKami Beritahukan,  Berkaitan Pembayaran yang harus segera diselesaikan kepada kepengurusan BK FUSPAQ NU, Sebagai berikut :\n${rincian}\nDengan demikian diharap untuk segera menyelesaikan nya dengan Bendahara BK FUSPAQ NU.\n${kec}. ${today}\nMengetahui\nKetua BK FUSPAQ NU\n${ketua}\n\nketerangan : apabila ada data yang kurang tepat. dapat langsung menghubungi bendahara di nomor ${bendahara}`;return `https://wa.me/${waNumber(inst.phone)}?text=${encodeURIComponent(msg)}`}
-window.approveCashV30=async function(id,ok){if(!(await window.bkfSystemConfirm(ok?'Setujui kas keluar ini?':'Tolak kas keluar ini?')))return;const q=await sb.rpc('approve_cash_expense',{p_id:id,p_approved:ok,p_note:null});if(q.error){toast(friendlyError(q.error),'error');return}toast(ok?'Kas keluar disetujui.':'Kas keluar ditolak.');financeTab2('cash')};
 async function openBillForm2(){const {data:insts}=await sb.from('institutions').select('id,name').eq('status','ACTIVE').order('name');document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="bill2"><div class="modal-sheet"><div class="row"><h3>Tagihan Manual (cadangan sistem)</h3><button class="btn secondary" onclick="document.getElementById(&quot;bill2&quot;)?.remove()">Tutup</button></div><form id="bill2form"><div class="field"><label>Lembaga</label><select name="inst" required>${(insts||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div class="grid grid2"><div class="field"><label>Tanggal</label><input name="date" type="date" required value="${new Date().toISOString().slice(0,10)}"></div><div class="field"><label>Jatuh tempo *</label><input name="due" type="date" required></div></div><div class="field"><label>Jumlah</label><input name="amount" type="number" min="1" required></div><div class="field"><label>Rincian</label><textarea name="desc" required placeholder="Contoh: iuran selapanan bulan September..."></textarea></div><button class="btn primary" style="width:100%">Simpan tagihan</button></form></div></div>`);document.getElementById('bill2form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),id=crypto.randomUUID(),btn=form.querySelector('button[type=submit]')||form.querySelector('button.btn.primary');if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}let billCreated=false;try{const orgQ=await sb.from('organizations').select('id').limit(1).maybeSingle();if(orgQ.error)throw orgQ.error;const org=orgQ.data;const per=await window.bkfLoadSelectedPeriod();if(!per)return window.bkAlert('Periode kepengurusan belum dipilih.');if(!org?.id)throw new Error('Data organisasi belum tersedia.');const amount=Number(f.get('amount'));if(!Number.isFinite(amount)||amount<=0)throw new Error('Nominal tagihan harus lebih besar dari nol.');const a=await sb.from('bills').insert({id,bill_number:'TAG-MANUAL-'+String(f.get('desc')||'TAGIHAN MANUAL').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)+'-'+String(f.get('date')||new Date().toISOString().slice(0,10)).replace(/-/g,'')+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,8),organization_id:org.id,institution_id:f.get('inst'),management_period_id:per.id,bill_date:f.get('date'),due_date:f.get('due')||null,total_amount:amount,status:'ISSUED'});if(a.error)throw a.error;billCreated=true;const q=await sb.from('bill_items').insert({bill_id:id,description:f.get('desc'),quantity:1,unit_price:amount,subtotal:amount,source_type:'MANUAL'});if(q.error)throw q.error;document.getElementById('bill2')?.remove();await financeTab2('bills')}catch(err){if(billCreated){try{const cleanup=await sb.from('bills').delete().eq('id',id);if(cleanup.error)console.error('[MANUAL BILL CLEANUP]',cleanup.error)}catch(cleanupErr){console.error('[MANUAL BILL CLEANUP]',cleanupErr)}}window.bkAlert(friendlyError(err)||'Tagihan belum berhasil disimpan. Periksa koneksi lalu coba lagi.')}finally{if(btn){btn.disabled=false;btn.textContent='Simpan tagihan'}}}}
 async function showPayments(){
   const roles=Array.isArray(state?.roles)?state.roles.map(r=>String(r).toUpperCase()):[];
@@ -895,30 +877,46 @@ async function showPayments(){
     if(amt>sisa){msg.className='error';msg.textContent=`Nominal pembayaran melebihi sisa tagihan ${fmt(sisa)}.`;return}
     submit.dataset.busy='1';submit.disabled=true;msg.className='small';msg.textContent='Menyimpan pembayaran...';
     try{
-      const r=await sb.rpc('record_payment',{p_bill_id:bid,p_payment_date:f.get('payment_date'),p_amount:amt,p_payment_method:f.get('payment_method'),p_notes:String(f.get('notes')||'').trim()||null});
+      // Satu kunci dipakai ulang jika permintaan yang sama perlu dicoba kembali.
+      const requestId=form.dataset.paymentRequestId||(form.dataset.paymentRequestId=window.crypto.randomUUID());
+      const r=await sb.rpc('record_payment_idempotent',{p_bill_id:bid,p_payment_date:f.get('payment_date'),p_amount:amt,p_payment_method:f.get('payment_method'),p_notes:String(f.get('notes')||'').trim()||null,p_request_id:requestId});
       if(r.error)throw r.error;
       const paymentId=typeof r.data==='string'?r.data:(r.data?.id||r.data?.payment_id||r.data?.paymentId||null);
-      submit.disabled=false;delete submit.dataset.busy;msg.className='success';msg.textContent='Pembayaran berhasil disimpan.';
+      // Setelah RPC berhasil, pembayaran dianggap tersimpan. Jangan lepaskan kunci
+      // submit sampai proses pasca-simpan selesai agar klik berulang tidak mengirim RPC lagi.
+      msg.className='success';msg.textContent='Pembayaran berhasil disimpan.';
       const safeToast=(m,t='success')=>{try{if(typeof window.v12Toast==='function')return window.v12Toast(m,t);if(typeof window.bkAlert==='function')return window.bkAlert(m)}catch(_){}};
       safeToast('Pembayaran berhasil disimpan.','success');
-      const print=await askPrintReceipt();
-      if(print&&paymentId&&typeof window.printReceipt==='function'){
-        try{await window.printReceipt(paymentId)}catch(printErr){console.warn('[BK PAYMENT RECEIPT]',printErr);safeToast('Pembayaran sudah tersimpan, tetapi struk belum dapat dibuka.','error')}
-      }else if(print&&!paymentId){safeToast('Pembayaran tersimpan, tetapi ID resi tidak tersedia untuk dicetak.','error')}
-      // V411: setelah pembayaran CONFIRMED, tandai dan segarkan UI keuangan yang sedang terpasang.
-      // Database trigger sudah membuat Kas Masuk; UI tidak boleh bergantung pada cache/tampilan lama.
-      if(typeof window.bkfRefreshFinanceAfterPayment==='function') await window.bkfRefreshFinanceAfterPayment();
-      // Setelah cetak/tidak cetak, bangun ulang modul Pembayaran dari database.
-      // Ini memastikan transaksi terbaru, status tagihan, dan sisa tagihan langsung tersinkron.
-      await showPayments();
-      const refreshedInst=document.getElementById('payInstitution');
-      if(refreshedInst){
-        refreshedInst.value=institutionId;
-        if(typeof window._paymentPageLoadBills==='function') await window._paymentPageLoadBills(institutionId);
+      try{
+        const print=await askPrintReceipt();
+        if(print&&paymentId&&typeof window.printReceipt==='function'){
+          try{await window.printReceipt(paymentId)}catch(printErr){console.warn('[BK PAYMENT RECEIPT]',printErr);safeToast('Pembayaran sudah tersimpan, tetapi struk belum dapat dibuka.','error')}
+        }else if(print&&!paymentId){safeToast('Pembayaran tersimpan, tetapi ID resi tidak tersedia untuk dicetak.','error')}
+      }catch(dialogErr){console.warn('[BK PAYMENT PRINT PROMPT]',dialogErr);safeToast('Pembayaran tersimpan, tetapi pilihan cetak resi tidak dapat dibuka.','error')}
+      // Refresh hanya membaca data; kegagalannya tidak boleh dilaporkan sebagai kegagalan pembayaran.
+      try{if(typeof window.bkfRefreshFinanceAfterPayment==='function') await window.bkfRefreshFinanceAfterPayment()}
+      catch(refreshErr){console.warn('[BK PAYMENT FINANCE REFRESH]',refreshErr);safeToast('Pembayaran tersimpan. Ringkasan keuangan belum berhasil diperbarui; muat ulang menu Keuangan.','error')}
+      try{
+        await showPayments();
+        const refreshedInst=document.getElementById('payInstitution');
+        if(refreshedInst){
+          refreshedInst.value=institutionId;
+          if(typeof window._paymentPageLoadBills==='function') await window._paymentPageLoadBills(institutionId);
+        }
+        const refreshedAmount=document.getElementById('payAmount');
+        if(refreshedAmount) refreshedAmount.focus();
+      }catch(pageRefreshErr){
+        console.warn('[BK PAYMENT PAGE REFRESH]',pageRefreshErr);
+        safeToast('Pembayaran sudah tersimpan. Tampilan pembayaran belum diperbarui; buka kembali menu Pembayaran.','error');
       }
-      const refreshedAmount=document.getElementById('payAmount');
-      if(refreshedAmount) refreshedAmount.focus();
-    }catch(e2){msg.className='error';msg.textContent=friendlyError(e2);submit.disabled=false;delete submit.dataset.busy}
+    }catch(e2){
+      msg.className='error';msg.textContent=friendlyError(e2)+' Bila ini gangguan koneksi, coba ulangi dengan data yang sama agar sistem mengenali permintaan sebelumnya.';
+      submit.disabled=false;delete submit.dataset.busy;
+    }finally{
+      // Bila form masih ada, buka kembali tombol setelah semua pekerjaan pasca-simpan selesai.
+      // Jika showPayments sudah membangun ulang form, tombol lama sudah terlepas dari halaman.
+      if(submit.isConnected){submit.disabled=false;delete submit.dataset.busy}
+    }
   };
   window._paymentPageLoadBills=loadBills;
 }
@@ -1964,8 +1962,6 @@ window.printExamCards=async function(){
  const oldOrgForm=window.openOrganizationForm;
  const oldAdminForm=window.openAdminUserForm;
  // Institution form: preserve all fields, but move new photos to Storage.
- const oldInst=window.openInstitutionForm;
- window.openInstitutionForm=async function(id){await oldInst(id);const old=document.getElementById('instForm');if(!old)return;const photo=document.getElementById('instPhoto');if(photo){photo.onchange=e=>{const f=e.target.files?.[0];if(f){old._photoFile=f;const p=document.getElementById('instPreview');if(p)p.innerHTML='<span class="small muted">Foto baru siap disimpan.</span>'}}}old.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),msg=document.getElementById('instMsg');try{const payload={name:String(f.get('name')||'').trim(),head_name:String(f.get('head_name')||'').trim()||null,phone:String(f.get('phone')||'').trim()||null,email:String(f.get('email')||'').trim()||null,address:String(f.get('address')||'').trim()||null};let instId=id;if(id){const q=await sb.from('institutions').update(payload).eq('id',id);if(q.error)throw q.error}else{const o=(await sb.from('organizations').select('id').eq('status','ACTIVE').limit(1).maybeSingle()).data;if(!o)throw new Error('Organisasi aktif belum tersedia.');const q=await sb.from('institutions').insert({...payload,organization_id:o.id,code:'TPQ-'+crypto.randomUUID().slice(0,8).toUpperCase(),status:'ACTIVE'}).select('id').single();if(q.error)throw q.error;instId=q.data.id}if(e.target._photoFile){const url=await uploadImage(e.target._photoFile,'institutions/'+instId+'/head.jpg');const q=await sb.from('institutions').update({head_photo_url:url}).eq('id',instId);if(q.error)throw q.error}document.getElementById('instModal')?.remove();if(window.v12Toast)v12Toast(id?'Data lembaga berhasil diperbarui.':'Lembaga berhasil ditambahkan.');showInstitutions()}catch(err){msg.className='error';msg.textContent=friendlyError(err)}}};
 })();
 </script>
 <style id="v23-bright-ui">
@@ -2095,7 +2091,6 @@ body{background:var(--bg);color:var(--text)}.top{background:#078b61!important}.b
  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const realPeriod=async()=>{const p=await window.bkfLoadSelectedPeriod();return p&& !String(p.name||'').match(/^\[?DEMO\]/i)?p:null};
  window.openBudgetForm2=async function(){const org=(await sb.from('organizations').select('id').eq('status','ACTIVE').not('name','ilike','[DEMO]%').limit(1).maybeSingle()).data,per=await realPeriod();document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="bud2"><div class="modal-sheet"><div class="row"><h3>Tambah Anggaran</h3><button class="btn neutral" type="button" onclick="document.getElementById(&quot;bud2&quot;)?.remove()">Tutup</button></div><form id="bud2form"><div class="field"><label>Nama anggaran</label><input name="name" required></div><div class="field"><label>Total anggaran</label><input name="amount" type="number" min="0" required></div><button class="btn primary" style="width:100%">Simpan Anggaran</button><p id="bud2msg" class="small"></p></form></div></div>`);document.getElementById('bud2form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),msg=document.getElementById('bud2msg');const q=await sb.from('budgets').insert({organization_id:org?.id,management_period_id:per?.id,name:String(f.get('name')||'').trim(),status:'DRAFT',total_amount:Number(f.get('amount'))});if(q.error){msg.className='error';msg.textContent=friendlyError(q.error);return}document.getElementById('bud2')?.remove();v12Toast('Anggaran berhasil disimpan.');financeTab2('budget')};};
- const oldFinanceBills=window.financeBills2; if(oldFinanceBills){}
  // Real organization/period selector used by the limit screen.
  // Clarify examiner assignment wording without changing the assignment logic.
  const fixExamText=()=>{document.querySelectorAll('#examList .small').forEach(el=>{if(/materi yang ditugaskan/i.test(el.textContent||''))el.textContent=el.textContent.replace(/materi yang ditugaskan/gi,'materi yang menjadi tugas penguji')});document.querySelectorAll('#examList .empty').forEach(el=>{if(/assignment Anda/i.test(el.textContent||''))el.textContent='Tidak ada peserta yang memiliki materi ujian yang menjadi tugas Anda.'})};
@@ -2317,17 +2312,6 @@ button.btn.secondary:not(.menu-item) svg,button.btn.secondary:not(.menu-item) sv
   const _oldShowUsers=window.showUsers;
   
 
-  /* Kegiatan: tombol tambah/edit yang sudah ada di V30 dipertahankan, dengan fungsi lengkap. */
-  const _oldShowActivities=window.showActivities;
-  /* Kegiatan: form tambah/edit lengkap untuk tombol yang ditampilkan di modul Kegiatan. */
-  window.openActivityForm=async function(id=''){
-    if(!(await requireActiveSession())){toast('Sesi pengguna belum tersedia. Silakan muat ulang halaman.','error');return}
-    const a=(window._activityData||[]).find(x=>x.id===id)||{};
-    const iso=v=>v?new Date(v).toISOString().slice(0,16):'';
-    document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="activityModal"><div class="modal-sheet"><div class="row"><h3>${id?'Edit Kegiatan':'Tambah Kegiatan'}</h3><button class="btn secondary" type="button" onclick="document.getElementById('activityModal')?.remove()">Tutup</button></div><form id="activityForm"><div class="field"><label>Nama kegiatan *</label><input name="name" required value="${_E(a.name||'')}"></div><div class="field"><label>Tema kegiatan</label><input name="theme" value="${_E(a.theme||'')}"></div><div class="grid grid2"><div class="field"><label>Tanggal dan waktu mulai *</label><input name="start_at" type="datetime-local" required value="${iso(a.start_at)}"></div><div class="field"><label>Tanggal dan waktu selesai</label><input name="end_at" type="datetime-local" value="${iso(a.end_at)}"></div></div><div class="field"><label>Tempat pelaksanaan</label><input name="venue" value="${_E(a.venue||'')}"></div><div class="field"><label>Status</label><select name="status"><option value="RENCANA" ${a.status==='RENCANA'?'selected':''}>Rencana</option><option value="BERJALAN" ${a.status==='BERJALAN'?'selected':''}>Berjalan</option><option value="SELESAI" ${a.status==='SELESAI'?'selected':''}>Selesai</option><option value="BATAL" ${a.status==='BATAL'?'selected':''}>Batal</option></select></div><div class="field"><label>Deskripsi</label><textarea name="description">${_E(a.description||'')}</textarea></div><label class="check"><input name="is_published" type="checkbox" ${a.is_published?'checked':''}> Tampilkan sebagai kegiatan publik</label><button class="btn primary" style="width:100%;margin-top:12px">Simpan Kegiatan</button><p id="activityMsg" class="small"></p></form></div></div>`);
-    const f=document.getElementById('activityForm');
-    f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),msg=document.getElementById('activityMsg');msg.textContent='Menyimpan...';try{const start=fd.get('start_at'),end=fd.get('end_at');if(end&&new Date(end)<new Date(start))throw new Error('Waktu selesai tidak boleh sebelum waktu mulai.');const payload={name:String(fd.get('name')||'').trim(),theme:String(fd.get('theme')||'').trim()||null,start_at:start,end_at:end||null,venue:String(fd.get('venue')||'').trim()||null,status:fd.get('status')||'RENCANA',description:String(fd.get('description')||'').trim()||null,is_published:fd.get('is_published')==='on'};if(!payload.name)throw new Error('Nama kegiatan wajib diisi.');if(!id){const orgs=await sb.rpc('current_organization_ids');const oid=Array.isArray(orgs.data)?orgs.data[0]:null;if(orgs.error||!oid)throw new Error('Organisasi aktif akun belum ditemukan.');payload.organization_id=oid;}let q=id?await sb.from('activities').update(payload).eq('id',id):await sb.from('activities').insert(payload);if(q.error)throw q.error;document.getElementById('activityModal')?.remove();toast(id?'Kegiatan berhasil diperbarui.':'Kegiatan berhasil ditambahkan.');showActivities()}catch(err){msg.className='error';msg.textContent=friendlyError(err)}};
-  };
 
   // V443: resolve gelombang per peserta. Untuk Tashih, sumber utama adalah peserta Pra-Tashih asal.
   window.bkfResolveExamWavesV443=async function(participants,registrations,fetchAll){
@@ -2950,35 +2934,6 @@ button.btn.secondary:not(.menu-item) svg,button.btn.secondary:not(.menu-item) sv
   
 
   // Penugasan penguji bersifat TEMPLATE: boleh dibuat kapan saja, sebelum ada peserta.
-  // Kegiatan: setiap kegiatan memiliki satu susunan panitia. Semua anggota panitia berasal dari Pengurus aktif.
-  window.openCommitteeForm=async function(activityId){
-    if(!(await requireActiveSession())){toast('Sesi pengguna belum tersedia.','error');return}
-    const a=(window._activityData||[]).find(x=>x.id===activityId); if(!a)return;
-    const [{data:members},{data:comm}]=await Promise.all([
-      sb.from('management_members').select('user_id,role_id').eq('status','ACTIVE'),
-      sb.from('activity_committees').select('id').eq('activity_id',activityId).maybeSingle()
-    ]);
-    const ids=(members||[]).map(x=>x.role_id).filter(Boolean),uids=(members||[]).map(x=>x.user_id).filter(Boolean);
-    const [{data:roles},{data:profiles},{data:cm}]=await Promise.all([
-      ids.length?sb.from('roles').select('id,code,name').in('id',ids):Promise.resolve({data:[]}),
-      uids.length?sb.from('profiles').select('id,full_name,phone').in('id',uids):Promise.resolve({data:[]}),
-      comm?.id?sb.from('activity_committee_members').select('user_id,position').eq('committee_id',comm.id):Promise.resolve({data:[]})
-    ]);
-    const rm=new Map((roles||[]).map(x=>[x.id,x])),pm=new Map((profiles||[]).map(x=>[x.id,x])),cmMap=new Map((cm||[]).map(x=>[x.user_id,x.position]));
-    const rows=(members||[]).map(x=>({id:x.user_id,p:pm.get(x.user_id),r:rm.get(x.role_id)})).filter(x=>x.p).map(x=>`<div class="list-item"><div class="row"><label class="check" style="flex:1"><input type="checkbox" class="committee-user" value="${E(x.id)}" ${cmMap.has(x.id)?'checked':''}><span><strong>${E(x.p.full_name)}</strong><br><span class="small muted">${E(x.r?.name||x.r?.code||'Pengurus')}</span></span></label><select class="committee-pos" data-user="${E(x.id)}"><option value="KETUA" ${cmMap.get(x.id)==='KETUA'?'selected':''}>Ketua Panitia</option><option value="SEKRETARIS" ${cmMap.get(x.id)==='SEKRETARIS'?'selected':''}>Sekretaris Panitia</option><option value="BENDAHARA" ${cmMap.get(x.id)==='BENDAHARA'?'selected':''}>Bendahara Panitia</option><option value="ANGGOTA" ${cmMap.get(x.id)==='ANGGOTA'?'selected':''}>Anggota Panitia</option></select></div></div>`).join('');
-    document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="committeeModal"><div class="modal-sheet"><div class="row"><div><h3>Panitia Kegiatan</h3><div class="small muted">${E(a.name)}</div></div><button class="btn secondary" type="button" onclick="document.getElementById('committeeModal')?.remove()">Tutup</button></div><div class="notice">Ketua, Sekretaris, Bendahara, maupun Anggota Pengurus dapat diberi tugas sebagai panitia dengan peran apa pun.</div><div class="list" style="margin-top:10px">${rows||'<div class="empty">Belum ada pengurus aktif.</div>'}</div><button id="saveCommittee" class="btn primary" style="width:100%;margin-top:12px">Simpan Susunan Panitia</button><p id="committeeMsg" class="small"></p></div></div>`);
-    document.getElementById('saveCommittee').onclick=async()=>{
-      const msg=document.getElementById('committeeMsg');msg.textContent='Menyimpan...';
-      try{
-        const members=[...document.querySelectorAll('.committee-user:checked')].map(ch=>({user_id:ch.value,position:document.querySelector(`.committee-pos[data-user="${ch.value}"]`)?.value||'ANGGOTA'}));
-        if(!members.length)throw new Error('Pilih minimal satu anggota panitia.');
-        const positions=members.map(x=>x.position);for(const p of ['KETUA','SEKRETARIS','BENDAHARA'])if(positions.filter(x=>x===p).length>1)throw new Error(posLabel(p)+' hanya boleh satu orang.');
-        const r=await sb.rpc('save_activity_committee',{p_activity_id:activityId,p_members:members});if(r.error)throw r.error;
-        msg.className='success';msg.textContent='Susunan panitia berhasil disimpan.';setTimeout(()=>{document.getElementById('committeeModal')?.remove();showActivities()},500);
-      }catch(e){msg.className='error';msg.textContent=E(e?.message||e)}
-    };
-  };
-
   // Pengaturan kategori kas: UI memakai tabel finance_categories dan RPC resmi.
   const escFinanceCategory = v => String(v ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -3287,10 +3242,6 @@ button.btn.secondary:not(.menu-item) svg,button.btn.secondary:not(.menu-item) sv
     if(ev.target.closest('#page,.content,.bottom'))drawer.remove();
   },true);
 
-window.__showActivitiesCore=async function(){
-    listPage('Kegiatan','Agenda kegiatan BK FUSPAQ NU dan status pelaksanaannya.',`<div class="card"><div class="row"><div><h3>Daftar Kegiatan</h3><div class="small muted">Agenda dan kegiatan organisasi.</div></div><button class="btn primary" onclick="openActivityForm()">+ Tambah Kegiatan</button></div><div id="activitiesList" class="list" style="margin-top:10px">Memuat...</div></div>`);
-    const {data,error}=await sb.from('activities').select('id,activity_number,name,theme,start_at,end_at,venue,status,is_published,description').order('start_at',{ascending:false}).limit(100);window._activityData=(data||[]).map(a=>({...a,status:window.bkfActivityStatus(a)})).filter(a=>!['SELESAI','DIBATALKAN'].includes(a.status));const activityRows=window._activityData;const el=document.getElementById('activitiesList');el.innerHTML=error?`<p class="error">${_E(friendlyError(error))}</p>`:activityRows.length?activityRows.map(a=>`<div class="list-item"><div class="row"><strong>${_E(a.name)}</strong><span class="status">${_E(a.status||'')}</span></div><div class="muted">${date(a.start_at)} · ${_E(a.venue||'-')}</div><div class="small">${_E(a.theme||'')}</div><div class="compact-actions"><button class="btn secondary" onclick="openActivityForm('${a.id}')">Edit</button></div></div>`).join(''):'<div class="empty">Belum ada kegiatan.</div>';
-  };
 
   // Ujian: terminology and compact buttons.
   // Exam registration for Ketua and Kepala/Operator Lembaga.
@@ -5021,17 +4972,6 @@ window.showHome=async function(){
   async function v123Chair(){return state.roles.includes('KETUA')}
   async function v123FinanceManager(){return ['KETUA','BENDAHARA','OPERATOR'].some(r=>state.roles.includes(r))}
 
-  window.showActivities=async function(){
-    const manage=['KETUA','SEKRETARIS','ANGGOTA'].some(r=>state.roles.includes(r));
-    listPage('Kegiatan','Agenda kegiatan BK FUSPAQ NU dan status pelaksanaannya.',`<div class="card"><div class="row"><div><h3 style="margin:0">Daftar Kegiatan</h3><div class="small muted">Agenda dan kegiatan organisasi.</div></div>${manage?'<button class="btn primary" type="button" onclick="openActivityForm()">+ Tambah Kegiatan</button>':''}</div><div id="activitiesList" class="list" style="margin-top:10px"><div class="empty">Memuat data...</div></div></div>`);
-    const el=document.getElementById('activitiesList');
-    try{
-      const q=await sb.from('activities').select('id,activity_number,name,theme,start_at,end_at,venue,status,is_published,description').order('start_at',{ascending:false}).limit(100);
-      if(q.error)throw q.error; const rows=(q.data||[]).filter(a=>!['SELESAI','COMPLETED','COMPLETE','DONE'].includes(String(a.status||'').trim().toUpperCase())); window._activityData=rows;
-      el.innerHTML=rows.length?rows.map(a=>`<div class="list-item"><div class="row"><div style="min-width:0"><strong>${E(a.name||'-')}</strong><div class="muted">${E(a.activity_number||'')} ${a.activity_number?'· ':''}${E(a.venue||'-')}</div></div><span class="status">${E(a.status||'')}</span></div><div class="small">${E(a.theme||'')}</div><div class="small muted">${E(window.date?window.date(a.start_at):a.start_at||'')}${a.end_at?' — '+E(window.date?window.date(a.end_at):a.end_at):''}</div>${manage?`<div class="compact-actions" style="margin-top:8px"><button class="btn secondary" type="button" onclick="openCommitteeForm('${E(a.id)}')">Panitia</button><button class="btn secondary" type="button" onclick="openActivityForm('${E(a.id)}')">Edit</button><button class="btn danger" type="button" onclick="v97DeleteActivity('${E(a.id)}')">Hapus</button></div>`:''}</div>`).join(''):'<div class="empty">Belum ada kegiatan. Gunakan tombol "+ Tambah Kegiatan" untuk memasukkan kegiatan pertama.</div>';
-    }catch(e){el.innerHTML=`<div class="error">${E(msgErr(e))}</div>`}
-  };
-  window.v97DeleteActivity=async function(id){if(!id)return;if(!(await window.bkfSystemConfirm('Hapus kegiatan ini? Data turunan yang mengikuti aturan database dapat ikut terhapus.')))return;try{const q=await sb.rpc('delete_activity',{p_id:id});if(q.error)throw q.error;say('Kegiatan berhasil dihapus.','success');await window.showActivities()}catch(e){say(msgErr(e),'error')}};
 
   window.openCashForm2=async function(id=''){
     if(id){
@@ -5909,39 +5849,7 @@ window.showUsers=window.renderInstitutionUsers;
 })();
 
 </script>
-<script id="bkf-print-actions-v151">
-(function(){
-'use strict';
-const E=window.esc||((v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-function downloadWindow(w){
-  try{
-    const html='<!doctype html>\\n'+w.document.documentElement.outerHTML;
-    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    const base=(w.document.title||'dokumen').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'dokumen';
-    a.download=base+'.html';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  }catch(e){window.bkAlert('Dokumen belum dapat diunduh.');}
-}
-function actions(w){
-  if(!w||w.closed)return;
-  const oldTitle=w.document.title||'Dokumen';
-  const bar=w.document.createElement('div');
-  bar.className='bkf-print-actions-v151 no-print';
-  bar.innerHTML='<button data-a="view">👁 Preview</button><button data-a="download">⬇ Download</button><button data-a="print">🖨 Cetak</button>';
-  const st=w.document.createElement('style');
-  st.textContent='.bkf-print-actions-v151{position:sticky;top:0;z-index:99999;display:flex;justify-content:center;gap:8px;padding:8px;background:#fff;border-bottom:1px solid #ccc;font:600 13px Arial}.bkf-print-actions-v151 button{border:1px solid #bbb;border-radius:9px;background:#fff;padding:8px 12px;cursor:pointer}.bkf-print-actions-v151 button:hover{background:#f3f6f4}@media print{.bkf-print-actions-v151{display:none!important}}';
-  w.document.head.appendChild(st);w.document.body.insertBefore(bar,w.document.body.firstChild);
-  bar.querySelector('[data-a="view"]').onclick=()=>{w.focus();try{w.scrollTo({top:0,behavior:'smooth'});}catch(_){} };
-  bar.querySelector('[data-a="download"]').onclick=()=>downloadWindow(w);
-  bar.querySelector('[data-a="print"]').onclick=()=>{w.focus();w.print();};
-  w.document.title=oldTitle;
-  w.focus();
-}
-window.bkfPrintActionsV151=actions;
-window.bkfPreparePrintWindowV151=function(w){actions(w);return w};
-})();
-</script>
+
 <style id="bkf-pengujian-friendly-v174">
 .bkf-peng-search{position:relative;margin-top:12px}
 .bkf-peng-search input{width:100%;min-height:48px;padding:12px 14px 12px 42px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px;box-sizing:border-box}
@@ -6566,7 +6474,7 @@ window.openCommitteeForm=async function(id){
  const sm=new Map((saved.data||[]).map(x=>[x.user_id,x.position]));const pm=new Map((ps.data||[]).map(x=>[x.id,x.full_name]));const rm=new Map((rs.data||[]).map(x=>[x.id,x.name||x.code]));
  const rows=members.filter(x=>pm.has(x.user_id)).map(x=>`<div class="list-item"><label class="check"><input class="bkCm" type="checkbox" value="${esc(x.user_id)}" ${sm.has(x.user_id)?'checked':''}> <strong>${esc(pm.get(x.user_id))}</strong> <span class="small muted">${esc(rm.get(x.role_id)||'Pengurus')}</span></label><select class="bkCp" data-u="${esc(x.user_id)}"><option value="KETUA" ${sm.get(x.user_id)==='KETUA'?'selected':''}>Ketua Panitia</option><option value="SEKRETARIS" ${sm.get(x.user_id)==='SEKRETARIS'?'selected':''}>Sekretaris Panitia</option><option value="BENDAHARA" ${sm.get(x.user_id)==='BENDAHARA'?'selected':''}>Bendahara Panitia</option><option value="ANGGOTA" ${!sm.has(x.user_id)||sm.get(x.user_id)==='ANGGOTA'?'selected':''}>Anggota Panitia</option></select></div>`).join('');
  document.getElementById('bkCmModal')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="backdrop" id="bkCmModal"><div class="modal-sheet"><div class="row"><h3>Panitia Kegiatan</h3><button id="bkCmClose" class="btn secondary" type="button">Tutup</button></div><div class="small muted">${esc(a.name)} · Perubahan akan langsung terhubung dengan detail kegiatan.</div><div class="list" style="margin-top:10px">${rows||'<div class="empty">Belum ada pengurus aktif yang memiliki akun pada periode ini.</div>'}</div><button id="bkCmSave" class="btn primary" style="width:100%;margin-top:12px" ${rows?'':'disabled'}>Simpan Susunan Panitia</button><p id="bkCmMsg" class="small"></p></div></div>`);
- document.getElementById('bkCmClose').onclick=()=>document.getElementById('bkCmModal')?.remove();document.getElementById('bkCmSave').onclick=async()=>{if(!requireActivityManager())return;const m=document.getElementById('bkCmMsg'),btn=document.getElementById('bkCmSave');btn.disabled=true;btn.textContent='Menyimpan...';try{const chosen=[...document.querySelectorAll('#bkCmModal .bkCm:checked')];const selected=chosen.map(x=>({user_id:x.value,position:document.querySelector(`#bkCmModal .bkCp[data-u="${x.value}"]`)?.value||'ANGGOTA'}));if(!selected.length)throw new Error('Pilih minimal satu anggota panitia.');const q=await db.rpc('save_activity_committee',{p_activity_id:id,p_members:selected});if(q.error)throw q.error;document.getElementById('bkCmModal')?.remove();say('Susunan panitia berhasil disimpan.');await window.showActivities();}catch(e){m.className='error';m.textContent=errText(e);btn.disabled=false;btn.textContent='Simpan Susunan Panitia';}};
+ document.getElementById('bkCmClose').onclick=()=>document.getElementById('bkCmModal')?.remove();document.getElementById('bkCmSave').onclick=async()=>{if(!requireActivityManager())return;const m=document.getElementById('bkCmMsg'),btn=document.getElementById('bkCmSave');btn.disabled=true;btn.textContent='Menyimpan...';try{const chosen=[...document.querySelectorAll('#bkCmModal .bkCm:checked')];const selected=chosen.map(x=>({user_id:x.value,position:document.querySelector(`#bkCmModal .bkCp[data-u="${x.value}"]`)?.value||'ANGGOTA'}));if(!selected.length)throw new Error('Pilih minimal satu anggota panitia.');const positions=selected.map(x=>x.position);for(const p of ['KETUA','SEKRETARIS','BENDAHARA'])if(positions.filter(x=>x===p).length>1)throw new Error(({KETUA:'Ketua Panitia',SEKRETARIS:'Sekretaris Panitia',BENDAHARA:'Bendahara Panitia'})[p]+' hanya boleh satu orang.');const q=await db.rpc('save_activity_committee',{p_activity_id:id,p_members:selected});if(q.error)throw q.error;document.getElementById('bkCmModal')?.remove();say('Susunan panitia berhasil disimpan.');await window.showActivities();}catch(e){m.className='error';m.textContent=errText(e);btn.disabled=false;btn.textContent='Simpan Susunan Panitia';}};
 };
 window.showActivities=async function(){
  const host=document.getElementById('page')||document.querySelector('main');if(!host)return;const isActivityManager=canManageActivity();
@@ -7610,7 +7518,7 @@ window.bkfPrintElementV366=function(elementId,title){
   try{window.print()}catch(e){cleanup();console.error('[BKF PRINT V366]',e);window.bkAlert&&window.bkAlert('Fitur cetak tidak tersedia pada lingkungan ini.');return false}
   timer=setTimeout(cleanup,30000);return true;
 };
-window.bkfPreparePrintWindowV151=function(w){try{const t=w.document.title||'Dokumen',h='<!doctype html>'+w.document.documentElement.outerHTML;try{w.close()}catch(_){}frame(h,t);return w}catch(e){return w}};window.bkfPrintActionsV151=window.bkfPreparePrintWindowV151;
+/* V699: legacy print-window aliases removed; active document viewer remains bkfDocumentViewerV183. */
 const st=document.createElement('style');st.id='bkf-document-output-unified-style';st.textContent='.bkf-document-viewer{position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;background:#f4f7f5;flex-direction:column;min-width:0;overflow:hidden}.bkf-document-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #ccd8d1;min-width:0}.bkf-document-toolbar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkf-document-toolbar button{padding:8px 10px;border:1px solid #b8c7bf;border-radius:9px;background:#fff;font-weight:600;flex:0 0 auto}.bkf-document-frame{flex:1;width:100%;height:100%;min-width:0;border:0;background:#fff}.bkf-document-pdf-frame,.bkf-document-print-frame{position:fixed;left:-10000px;top:0;width:1200px;height:1600px;border:0;background:#fff}@media(max-width:600px){.bkf-document-toolbar{padding:7px 8px}.bkf-document-toolbar button{padding:8px 9px}}';document.head.appendChild(st);
 })();
 </script>
@@ -9498,7 +9406,7 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
 .bkf-banner-controls[hidden]{display:none}
 .bkf-banner-arrow{pointer-events:auto;display:grid;place-items:center;border:1px solid rgba(255,255,255,.65);background:rgba(0,35,20,.58);color:#fff;border-radius:999px;width:36px;height:36px;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .bkf-banner-arrow:focus-visible{outline:3px solid #facc15;outline-offset:2px}
-.bkf-banner-manager{border:1px solid rgba(255,255,255,.5);background:rgba(0,48,27,.38);color:#fff;border-radius:999px;padding:7px 12px;font:700 12px system-ui;cursor:pointer}
+
 .bkf-banner-modal{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .bkf-banner-modal-card{background:var(--card,#fff);color:var(--text,#18231d);width:min(680px,100%);max-height:88dvh;overflow:auto;border-radius:20px;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
 .bkf-banner-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-16px;background:var(--card,#fff);padding:4px 0 12px;z-index:2}
@@ -9541,10 +9449,6 @@ window.addEventListener('pageshow',function(){recheckOnActivation()});
   const title=document.createElement('h3');title.textContent=row.title||'Dokumentasi Kegiatan';
   const desc=document.createElement('p');desc.textContent=row.description||'BK FUSPAQ NU Kecamatan Rowosari';
   caption.append(title,desc);slide.append(img,caption);return slide;
- }
- function renderDots(dots,index,count){
-  dots.innerHTML='';
-  for(let i=0;i<count;i++){const b=document.createElement('button');b.type='button';b.className='bkf-banner-dot';b.setAttribute('aria-label','Tampilkan slide '+(i+1));b.setAttribute('aria-current',i===index?'true':'false');b.addEventListener('click',()=>dots.dispatchEvent(new CustomEvent('bkf-goto',{detail:i})));dots.appendChild(b)}
  }
  async function loadBanners(){
   const {data,error}=await sb.from('dashboard_banners').select('id,title,description,storage_path,display_order,start_at,end_at,is_active').eq('is_active',true).order('display_order',{ascending:true}).order('created_at',{ascending:false});
