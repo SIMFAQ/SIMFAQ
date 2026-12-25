@@ -1,4 +1,5 @@
-<!-- SIMFAQ V714: Kartu Pra Tashih dan Tashih memakai Legal portrait; empat kartu/halaman dipertahankan, tinggi lembar/kartu bertambah proporsional dan area data disetel ulang. Query, RLS, dan alur tetap. -->
+<!-- SIMFAQ V716: pemisahan jalur Simpan PDF generik berdasarkan pageSelector; Album Kenangan tetap khusus album. Basis V715; query, RLS, dan alur data tidak diubah. -->
+<!-- SIMFAQ V715: Kartu Pra Tashih dan Tashih memakai Legal portrait; empat kartu/halaman dipertahankan, tinggi lembar/kartu bertambah proporsional dan area data disetel ulang. Query, RLS, dan alur tetap. -->
 <!-- SIMFAQ V646: paginated full backup reads, fail-fast backup integrity, and paged album data. Based on V644. -->
 <!-- SIMFAQ V661: modern colorful visual refresh; preserves V660 baseline, workflows, access rules, and Supabase query behavior. -->
 <!-- SIMFAQ V659: split exam participant and examiner assignment reads into bounded, shallow queries; prevent push-subscription flow from reactivating adzan. Based on V658. -->
@@ -145,7 +146,7 @@ button[aria-label*="hapus" i] svg,button[title*="hapus" i] svg,button[aria-label
 .bkf-notification-detail-panel .bkf-notification-time{margin-left:0}
 .bkf-notification-detail-panel .bkf-notification-brand{margin-left:0}
 @media(max-width:600px){.bkf-notification-detail-backdrop{padding:9px}.bkf-notification-detail-panel{max-height:90vh;padding:14px;border-radius:15px}}
-</style><style id="v87-login-professional">.login-v2{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#e8f4ed 0,#f4f7f5 36%,#eef3f0 100%)}.login-card{width:min(460px,100%);background:rgba(255,255,255,.96);border:1px solid #dce8e0;border-radius:26px;padding:28px;box-shadow:0 22px 60px rgba(18,63,43,.13)}.login-brand{display:flex;align-items:center;gap:13px}.login-mark{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#176b3a,#2d8d58);color:#fff;font-weight:900;font-size:20px;box-shadow:0 9px 22px rgba(23,107,58,.25)}.login-title{font-weight:900;font-size:18px;color:#123f2b}.login-subtitle{font-size:11px;line-height:1.35;color:#6a786f;margin-top:2px}.login-welcome{margin:28px 0 20px}.login-welcome h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}.login-welcome p{margin:0;color:#6a786f;font-size:13px;line-height:1.55}.login-input{position:relative;display:flex;align-items:center;border:1px solid #d9e5dd;border-radius:14px;background:#fbfdfc;transition:.18s box-shadow,.18s border-color}.login-input:focus-within{border-color:#4c9b70;box-shadow:0 0 0 4px rgba(76,155,112,.11)}.login-input>span{width:40px;text-align:center;color:#779083;font-size:13px}.login-input input{border:0!important;outline:0;background:transparent!important;min-height:48px!important;padding:10px 42px 10px 0!important}.password-toggle{position:absolute;right:8px;border:0;background:transparent;cursor:pointer;color:#5d7468;padding:8px}.login-submit{width:100%;min-height:48px!important;margin-top:8px;font-size:14px}.login-link{width:100%;border:0;background:transparent;color:#176b3a;font-weight:800;font-size:13px;padding:14px 8px;cursor:pointer}.login-message{margin:12px 0;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.5}.login-message.error{background:#fff0ef;border:1px solid #f0c9c6;color:#a33a35}.login-message.success{background:#edf8f0;border:1px solid #c9e5d0;color:#176b3a}.login-divider{display:flex;align-items:center;gap:10px;margin:12px 0;color:#a0aba5;font-size:10px;font-weight:800}.login-divider:before,.login-divider:after{content:'';height:1px;background:#e2e9e4;flex:1}.login-footer{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:#7a867f}.login-footer strong{color:#176b3a}@media(max-width:520px){.login-card{padding:22px;border-radius:22px}.login-v2{padding:14px}.login-welcome h1{font-size:23px}}</style><style id="v125-no-sidebar-descriptions">.drawer .menu-caption,.drawer .menu-item .small.muted{display:none!important}.drawer .menu-item{min-height:44px}</style><style id="bkf-no-code-flash">#app{visibility:hidden}body{visibility:hidden}body.bkf-ready{visibility:visible}</style><meta content="V714 - Kartu Ujian Legal dengan tinggi kartu proporsional" name="bkf-version"/>
+</style><style id="v87-login-professional">.login-v2{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#e8f4ed 0,#f4f7f5 36%,#eef3f0 100%)}.login-card{width:min(460px,100%);background:rgba(255,255,255,.96);border:1px solid #dce8e0;border-radius:26px;padding:28px;box-shadow:0 22px 60px rgba(18,63,43,.13)}.login-brand{display:flex;align-items:center;gap:13px}.login-mark{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#176b3a,#2d8d58);color:#fff;font-weight:900;font-size:20px;box-shadow:0 9px 22px rgba(23,107,58,.25)}.login-title{font-weight:900;font-size:18px;color:#123f2b}.login-subtitle{font-size:11px;line-height:1.35;color:#6a786f;margin-top:2px}.login-welcome{margin:28px 0 20px}.login-welcome h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}.login-welcome p{margin:0;color:#6a786f;font-size:13px;line-height:1.55}.login-input{position:relative;display:flex;align-items:center;border:1px solid #d9e5dd;border-radius:14px;background:#fbfdfc;transition:.18s box-shadow,.18s border-color}.login-input:focus-within{border-color:#4c9b70;box-shadow:0 0 0 4px rgba(76,155,112,.11)}.login-input>span{width:40px;text-align:center;color:#779083;font-size:13px}.login-input input{border:0!important;outline:0;background:transparent!important;min-height:48px!important;padding:10px 42px 10px 0!important}.password-toggle{position:absolute;right:8px;border:0;background:transparent;cursor:pointer;color:#5d7468;padding:8px}.login-submit{width:100%;min-height:48px!important;margin-top:8px;font-size:14px}.login-link{width:100%;border:0;background:transparent;color:#176b3a;font-weight:800;font-size:13px;padding:14px 8px;cursor:pointer}.login-message{margin:12px 0;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.5}.login-message.error{background:#fff0ef;border:1px solid #f0c9c6;color:#a33a35}.login-message.success{background:#edf8f0;border:1px solid #c9e5d0;color:#176b3a}.login-divider{display:flex;align-items:center;gap:10px;margin:12px 0;color:#a0aba5;font-size:10px;font-weight:800}.login-divider:before,.login-divider:after{content:'';height:1px;background:#e2e9e4;flex:1}.login-footer{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:#7a867f}.login-footer strong{color:#176b3a}@media(max-width:520px){.login-card{padding:22px;border-radius:22px}.login-v2{padding:14px}.login-welcome h1{font-size:23px}}</style><style id="v125-no-sidebar-descriptions">.drawer .menu-caption,.drawer .menu-item .small.muted{display:none!important}.drawer .menu-item{min-height:44px}</style><style id="bkf-no-code-flash">#app{visibility:hidden}body{visibility:hidden}body.bkf-ready{visibility:visible}</style><meta content="V716 - Perbaikan pengarah Simpan PDF per jenis dokumen; basis V715" name="bkf-version"/>
 <style id="bkf-v185-mobile-standard">html,body,#app{max-width:100%;min-width:0;overflow-x:hidden}*,*::before,*::after{box-sizing:border-box} .module,.module-body,.module-head,.card,.list,.list-item,.grid,.row,.menu-grid,.table-wrap,.modal-sheet,.drawer-panel{min-width:0;max-width:100%}img,video,canvas,svg{max-width:100%}button,input,select,textarea{max-width:100%}@media(max-width:600px){.module-head,.row{flex-wrap:wrap}.grid,.grid2{grid-template-columns:minmax(0,1fr)!important}.table-wrap{width:100%;max-width:100%;overflow-x:auto}.btn{white-space:normal;overflow-wrap:anywhere}.modal-sheet{width:calc(100% - 20px)!important;margin:10px}.bkf-notification-list{overflow-x:hidden}}</style><style id="v227-friendly-finance-lists">
 .v227-scroll-list{max-height:52vh;overflow-y:auto;overflow-x:hidden;padding-right:4px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .v227-data-item{margin:0;min-width:0}
@@ -3575,13 +3576,14 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
         @page{size:Legal portrait;margin:0}
         *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
         html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif}
-        .bkf426-sheet{position:relative;width:215.9mm;height:355.6mm;padding:8mm;overflow:hidden;background:#fff;break-after:page;page-break-after:always}
+        .bkf426-sheet{position:relative;width:215.9mm;height:355.6mm;padding:5mm;overflow:hidden;background:#fff;break-after:page;page-break-after:always}
         .bkf426-sheet:last-child{break-after:auto;page-break-after:auto}
-        .bkf426-grid{width:194mm;height:281mm;display:grid;grid-template-columns:repeat(2,90mm);grid-template-rows:repeat(13,20mm);column-gap:4mm;row-gap:1mm;justify-content:center;align-content:start}
-        .bkf426-label{width:90mm;height:20mm;display:flex;flex-flow:row nowrap;gap:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-        .bkf426-number,.bkf426-name{height:20mm;border:.35mm solid #111;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;min-width:0}
-        .bkf426-number{flex:0 0 20mm;width:20mm;font-size:14pt;font-weight:900;line-height:1;padding:.5mm;border-right-width:.7mm}
-        .bkf426-name{flex:0 0 70mm;width:70mm;flex-direction:column;gap:1mm;padding:1mm 1.2mm;text-align:center;line-height:1.05;letter-spacing:-.1pt;border-left-width:.7mm}
+        /* V715: maksimalkan bidang cetak Legal; 2 kolom x 13 baris tetap dipertahankan. */
+        .bkf426-grid{width:205mm;height:345.45mm;display:grid;grid-template-columns:repeat(2,101.5mm);grid-template-rows:repeat(13,25.65mm);column-gap:2mm;row-gap:1mm;justify-content:center;align-content:start}
+        .bkf426-label{width:101.5mm;height:25.65mm;display:flex;flex-flow:row nowrap;gap:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+        .bkf426-number,.bkf426-name{height:25.65mm;border:.35mm solid #111;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;min-width:0}
+        .bkf426-number{flex:0 0 22mm;width:22mm;font-size:14pt;font-weight:900;line-height:1;padding:.5mm;border-right-width:.7mm}
+        .bkf426-name{flex:0 0 79.5mm;width:79.5mm;flex-direction:column;gap:1.2mm;padding:1.2mm 1.5mm;text-align:center;line-height:1.05;letter-spacing:-.1pt;border-left-width:.7mm}
         .bkf426-name strong{display:block;max-width:100%;font-weight:900;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip}
         .bkf426-name small{display:block;max-width:100%;font-weight:400;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#222}
         .bkf426-sheet-count{position:absolute;bottom:2mm;right:8mm;font-size:6pt;color:#777}
@@ -7306,28 +7308,31 @@ const albumPdfLoadingStyle=document.createElement('style');albumPdfLoadingStyle.
 function pdfProgress(opt,message){if(typeof opt?.onProgress==='function'){try{opt.onProgress(message)}catch(e){console.warn('[BKF PDF PROGRESS]',e)}}else if(opt?.progressLabel&&typeof window.bkfBusyUpdate==='function')window.bkfBusyUpdate(message)}
 
 async function downloadPreviewFrame(frameEl,title,opt={}){
+ // V716: pengunduh generik. Setiap dokumen memakai mode yang ditentukan
+ // oleh opsi aslinya; hanya dokumen ber-pageSelector yang diraster dari
+ // DOM Preview aktif. Dokumen teks/tabel memakai HTML sumber aslinya.
  if(!frameEl?.isConnected)throw new Error('Jendela Preview sudah tertutup. Buka kembali Preview lalu ulangi Simpan PDF.');
  if(typeof makePdf!=='function')throw new Error('Mesin PDF belum tersedia.');
  let previewDoc=null;
  try{previewDoc=frameEl.contentDocument||frameEl.contentWindow?.document||null}catch(_){}
  if(!previewDoc?.body||!previewDoc.defaultView||previewDoc.defaultView.document!==previewDoc)
    throw new Error('Jendela Preview belum siap. Tutup lalu buka kembali Preview.');
- // Foto dan QR sudah disiapkan pada Preview. Tampilkan setiap tahap pada
- // overlay halaman induk dan beri kesempatan browser melukis overlay sebelum
- // pekerjaan rasterisasi yang berat dimulai.
  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
- updateAlbumPdfLoading('Menyiapkan foto dan halaman Album Kenangan...');
- await paint();
- await waitImages(previewDoc);
- const content=previewDoc.querySelector('.bkf-preview-scale');
- if(!content)throw new Error('Isi Preview Album tidak ditemukan.');
- updateAlbumPdfLoading('Menyiapkan dokumen PDF Album Kenangan...');
- const head=[...previewDoc.head.children].map(el=>el.outerHTML).join('');
- const html='<!doctype html><html>'+`<head><meta charset="utf-8">${head}</head><body>${content.innerHTML}</body></html>`;
- await paint();
- await makePdf(html,title,{...opt,progressLabel:opt.progressLabel||'PDF Album Kenangan',onProgress:updateAlbumPdfLoading});
- // Beri waktu browser menyelesaikan pemicu unduhan sebelum overlay ditutup.
- updateAlbumPdfLoading('PDF selesai dibuat. Menyiapkan unduhan...');
+ const isPagedRaster=!!opt?.pageSelector;
+ const sourceHtml=frameEl.__bkfOriginalHtml;
+ if(!isPagedRaster){
+   if(typeof sourceHtml!=='string'||!sourceHtml.trim())throw new Error('Sumber dokumen PDF tidak tersedia. Buka kembali Preview.');
+   window.bkfBusyUpdate?.('Menyusun PDF teks dan tabel...');
+   await paint();
+   await makePdf(sourceHtml,title,opt);
+ }else{
+   window.bkfBusyUpdate?.('Menyiapkan halaman dokumen dan foto...');
+   await paint();
+   // Pertahankan QR/foto yang sudah siap di Preview dan opsi khusus dokumen
+   // (pageSelector, ukuran kertas, grayscale, serta CSS PDF).
+   await makePdf('',title,opt,previewDoc);
+ }
+ window.bkfBusyUpdate?.('PDF selesai dibuat. Menyiapkan unduhan...');
  await new Promise(resolve=>setTimeout(resolve,350));
 }
 
@@ -7353,16 +7358,16 @@ async function frame(html,title,opt={}){
  dl.onclick=async()=>{
    if(dl.dataset.busy==='1')return;
    dl.dataset.busy='1';dl.disabled=true;
-   // Overlay khusus ini berada di atas toolbar Preview dan tidak bergantung
-   // pada implementasi indikator global yang mungkin tertimpa modul lain.
-   showAlbumPdfLoading('Menyiapkan dokumen dan foto...');
+   // Indikator generik; tidak menampilkan istilah Album Kenangan pada
+   // dokumen lain. Jalur PDF ditentukan oleh opsi dokumen yang dibuka.
+   if(typeof window.bkfBusyShow==='function')window.bkfBusyShow('Menyiapkan dokumen PDF...');
    try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     await downloadPreviewFrame(f,title,opt);
-    updateAlbumPdfLoading('PDF selesai dibuat. Unduhan telah dimulai.');
-    await new Promise(resolve=>setTimeout(resolve,650));
-   }catch(e){console.error('[BKF PREVIEW SAVE PDF]',e);updateAlbumPdfLoading('Pembuatan PDF gagal. Silakan coba kembali.');await new Promise(resolve=>setTimeout(resolve,900));window.bkAlert&&window.bkAlert('Simpan PDF belum dapat dibuat: '+(e?.message||e))}
-   finally{hideAlbumPdfLoading();dl.disabled=false;dl.dataset.busy='0'}
+    window.bkfBusyUpdate?.('PDF selesai dibuat. Unduhan telah dimulai.');
+    await new Promise(resolve=>setTimeout(resolve,350));
+   }catch(e){console.error('[BKF PREVIEW SAVE PDF]',e);window.bkfBusyUpdate?.('Pembuatan PDF gagal.');window.bkAlert&&window.bkAlert('Simpan PDF belum dapat dibuat: '+(e?.message||e))}
+   finally{if(typeof window.bkfBusyHide==='function')window.bkfBusyHide();dl.disabled=false;dl.dataset.busy='0'}
  };
  await new Promise((resolve,reject)=>{
   let settled=false;const finish=err=>{if(settled)return;settled=true;clearTimeout(timer);err?reject(err):resolve()};
