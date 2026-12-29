@@ -1,3 +1,5 @@
+<!-- SIMFAQ V718: Tambahkan ekspor XLSX pada Wisuda > Cetak dengan data peserta dan tempat/tanggal lahir; sumber/filter selaras dengan PDF. Basis V717. -->
+<!-- SIMFAQ V717: Tambahkan tempat dan tanggal lahir pada laporan Wisuda > Cetak; hanya proyeksi data dan kolom laporan, tanpa perubahan skema/RLS/alur. Basis V716. -->
 <!-- SIMFAQ V716: pemisahan jalur Simpan PDF generik berdasarkan pageSelector; Album Kenangan tetap khusus album. Basis V715; query, RLS, dan alur data tidak diubah. -->
 <!-- SIMFAQ V715: Kartu Pra Tashih dan Tashih memakai Legal portrait; empat kartu/halaman dipertahankan, tinggi lembar/kartu bertambah proporsional dan area data disetel ulang. Query, RLS, dan alur tetap. -->
 <!-- SIMFAQ V646: paginated full backup reads, fail-fast backup integrity, and paged album data. Based on V644. -->
@@ -3597,13 +3599,14 @@ html,body{margin:0;padding:0;background:#fff!important;color:#111;font-family:Ar
   window.showGraduation=async function(){
     const isOperator=Array.isArray(state.roles)&&state.roles.includes('OPERATOR');
     const {data:events,error}=await sb.from('graduation_events').select('id,activity_id,registration_deadline,registration_status,graduation_status,theme,motto,activities:activity_id(name)').order('registration_deadline',{ascending:false}).limit(20);
-    listPage('Wisuda','Peserta Wisuda dan pendaftaran.','<div class="v14-toolbar no-print">'+(isOperator?'':'<button class="btn primary" id="v40AlbumBtn">Album Kenangan</button>')+'<button class="btn gold" id="v40DaftarBtn">+Pendaftaran Wisuda</button><button class="btn secondary" id="v40EditDataBtn">Edit Data Wisuda</button>'+((Array.isArray(state.roles)&&state.roles.some(r=>String(r).toUpperCase()==='KETUA'||String(r).toUpperCase()==='SEKRETARIS'))?' <button class="btn info" id="v40CetakFotoBtn">Cetak Foto Peserta</button><button class="btn info" id="v426CetakNoNamaBtn">Cetak No &amp; Nama peserta</button>':'')+(isOperator?'':'<button class="btn info" id="v40CetakBtn">Cetak</button>')+'</div><div class="card"><div class="row"><h3>Peserta Wisuda</h3><span class="small muted">Nomor wisuda dapat diedit Pengurus.</span></div><div id="v40GradList" class="list">Memuat...</div></div>');
+    listPage('Wisuda','Peserta Wisuda dan pendaftaran.','<div class="v14-toolbar no-print">'+(isOperator?'':'<button class="btn primary" id="v40AlbumBtn">Album Kenangan</button>')+'<button class="btn gold" id="v40DaftarBtn">+Pendaftaran Wisuda</button><button class="btn secondary" id="v40EditDataBtn">Edit Data Wisuda</button>'+((Array.isArray(state.roles)&&state.roles.some(r=>String(r).toUpperCase()==='KETUA'||String(r).toUpperCase()==='SEKRETARIS'))?' <button class="btn info" id="v40CetakFotoBtn">Cetak Foto Peserta</button><button class="btn info" id="v426CetakNoNamaBtn">Cetak No &amp; Nama peserta</button>':'')+(isOperator?'':'<button class="btn info" id="v40CetakBtn">Cetak / PDF</button><button class="btn secondary" id="v40ExcelCetakBtn">Unduh Excel</button>')+'</div><div class="card"><div class="row"><h3>Peserta Wisuda</h3><span class="small muted">Nomor wisuda dapat diedit Pengurus.</span></div><div id="v40GradList" class="list">Memuat...</div></div>');
     const list=document.getElementById('v40GradList');const event=events?.[0];
     // Setiap tombol selalu membuka modul/templatnya. Data kosong hanya memengaruhi isi modul.
     if(document.getElementById('v40AlbumBtn'))document.getElementById('v40AlbumBtn').onclick=()=>showMemoryAlbum(event?.id||'');
     document.getElementById('v40DaftarBtn').onclick=async()=>{try{if(typeof window.openSpecialGraduationForm!=='function')throw new Error('Fungsi form pendaftaran wisuda belum tersedia.');await window.openSpecialGraduationForm(event?.id||'')}catch(e){console.error('[WISUDA DAFTAR]',e);toast('Form pendaftaran wisuda gagal dibuka: '+(e?.message||e),'error')}};
     document.getElementById('v40EditDataBtn').onclick=()=>openGraduationEditSearch(event?.id||'');
     if(document.getElementById('v40CetakBtn'))document.getElementById('v40CetakBtn').onclick=()=>printGraduationReportV40(event?.id||'');
+    if(document.getElementById('v40ExcelCetakBtn'))document.getElementById('v40ExcelCetakBtn').onclick=()=>exportGraduationReportExcelV717(event?.id||'');
     if(document.getElementById('v40CetakFotoBtn'))document.getElementById('v40CetakFotoBtn').onclick=()=>window.openGraduationPhotoPrintV386(event?.id||'');
     if(document.getElementById('v426CetakNoNamaBtn'))document.getElementById('v426CetakNoNamaBtn').onclick=()=>window.openGraduationNameNumberLabelsV427(event?.id||'');
     if(!event){list.innerHTML='<div class="empty">Belum ada acara wisuda.</div>';return}
@@ -5831,12 +5834,58 @@ window.showUsers=window.renderInstitutionUsers;
   window.printGraduationReportV40=async function(eventId){
     try{
       if(!eventId){toast('Kegiatan wisuda belum dipilih.','error');return}
-      const regs=await sb.from('graduation_registrations').select('id,institution_id,graduation_participants(name,nis,graduation_order,guardian_name,address,status)').eq('graduation_event_id',eventId);if(regs.error)throw regs.error;
+      const regs=await sb.from('graduation_registrations').select('id,institution_id,graduation_participants(name,nis,graduation_order,birth_place,birth_date,guardian_name,address,status)').eq('graduation_event_id',eventId);if(regs.error)throw regs.error;
       const insts=await sb.from('institutions').select('id,name');if(insts.error)throw insts.error;const im=new Map((insts.data||[]).map(x=>[x.id,x.name]));
-      const rows=[];(regs.data||[]).forEach(r=>(r.graduation_participants||[]).filter(p=>p.status!=='BATAL').forEach(p=>rows.push([p.graduation_order?String(Math.trunc(Number(p.graduation_order))).padStart(3,'0'):'',p.name||'',p.nis||'',im.get(r.institution_id)||'-',p.guardian_name||'',p.address||''])));
-      rows.sort((a,b)=>Number(a[0]||999999)-Number(b[0]||999999));await table('Laporan Peserta Wisuda',['Nomor Wisuda','Nama','NIS','Lembaga','Wali','Alamat'],rows,'NONE',{pdfNoRasterFallback:true,pdfKeepTableRows:true,pdfMarginMm:12});
+      const rows=[];(regs.data||[]).forEach(r=>(r.graduation_participants||[]).filter(p=>p.status!=='BATAL').forEach(p=>{const birth=[p.birth_place||'',p.birth_date?date(p.birth_date):''].filter(Boolean).join(', ')||'-';rows.push([p.graduation_order?String(Math.trunc(Number(p.graduation_order))).padStart(3,'0'):'',p.name||'',p.nis||'',birth,im.get(r.institution_id)||'-',p.guardian_name||'',p.address||''])}));
+      rows.sort((a,b)=>Number(a[0]||999999)-Number(b[0]||999999));await table('Laporan Peserta Wisuda',['Nomor Wisuda','Nama','NIS','Tempat, Tanggal Lahir','Lembaga','Wali','Alamat'],rows,'NONE',{pdfNoRasterFallback:true,pdfKeepTableRows:true,pdfMarginMm:12});
     }catch(e){toast(window.friendlyError?window.friendlyError(e):String(e),'error')}
   };
+
+  // Excel laporan peserta Wisuda: memakai proyeksi dan filter data yang sama dengan PDF.
+  async function exportGraduationReportExcelV717(eventId){
+    const btn=document.getElementById('v40ExcelCetakBtn');
+    if(!eventId){toast('Kegiatan wisuda belum dipilih.','error');return}
+    if(btn){btn.disabled=true;btn.dataset.busy='1'}
+    try{
+      if(!window.ExcelJS){
+        await new Promise((resolve,reject)=>{
+          const existing=[...document.scripts].find(x=>String(x.src||'').includes('exceljs@4.4.0/dist/exceljs.min.js'));
+          if(existing){if(window.ExcelJS)return resolve();existing.addEventListener('load',()=>window.ExcelJS?resolve():reject(new Error('ExcelJS gagal dimuat.')),{once:true});existing.addEventListener('error',()=>reject(new Error('ExcelJS gagal dimuat.')),{once:true});return}
+          const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.async=true;sc.onload=()=>window.ExcelJS?resolve():reject(new Error('ExcelJS gagal dimuat.'));sc.onerror=()=>reject(new Error('ExcelJS gagal dimuat.'));document.head.appendChild(sc);
+        });
+      }
+      const regs=await sb.from('graduation_registrations').select('id,institution_id,graduation_participants(name,nis,graduation_order,birth_place,birth_date,guardian_name,address,status)').eq('graduation_event_id',eventId);
+      if(regs.error)throw regs.error;
+      const insts=await sb.from('institutions').select('id,name');if(insts.error)throw insts.error;
+      const im=new Map((insts.data||[]).map(x=>[x.id,x.name]));
+      const rows=[];
+      (regs.data||[]).forEach(r=>(r.graduation_participants||[]).filter(p=>p.status!=='BATAL').forEach(p=>{
+        rows.push([
+          p.graduation_order?String(Math.trunc(Number(p.graduation_order))).padStart(3,'0'):'',
+          p.name||'',p.nis||'',p.birth_place||'',
+          p.birth_date?date(p.birth_date):'',
+          im.get(r.institution_id)||'-',p.guardian_name||'',p.address||''
+        ]);
+      }));
+      rows.sort((a,b)=>Number(a[0]||999999)-Number(b[0]||999999));
+      const wb=new window.ExcelJS.Workbook();wb.creator='BK FUSPAQ NU';wb.created=new Date();
+      const ws=wb.addWorksheet('Peserta Wisuda');
+      ws.views=[{state:'frozen',ySplit:1}];
+      const headers=['Nomor Wisuda','Nama Peserta','NIS','Tempat Lahir','Tanggal Lahir','Lembaga','Nama Wali','Alamat'];
+      ws.addRow(headers);
+      const head=ws.getRow(1);head.font={bold:true,color:{argb:'FFFFFFFF'}};head.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF176B45'}};head.alignment={horizontal:'center',vertical:'middle',wrapText:true};head.height=30;
+      head.eachCell(c=>{c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}});
+      [15,30,16,20,18,28,28,42].forEach((w,i)=>ws.getColumn(i+1).width=w);
+      rows.forEach(values=>{const row=ws.addRow(values);row.alignment={vertical:'top',wrapText:true};row.eachCell(c=>{c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}})});
+      ws.autoFilter={from:'A1',to:`H${rows.length+1}`};
+      const buffer=await wb.xlsx.writeBuffer();
+      const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SIMFAQ_Laporan_Peserta_Wisuda.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      toast(`Excel peserta Wisuda berhasil dibuat (${rows.length} peserta).`,'success');
+    }catch(e){console.error('[BKF EXCEL LAPORAN WISUDA]',e);toast(window.friendlyError?window.friendlyError(e):('Excel belum dapat dibuat: '+(e?.message||e)),'error')}
+    finally{if(btn){btn.disabled=false;btn.dataset.busy='0'}}
+  }
+  window.exportGraduationReportExcelV717=exportGraduationReportExcelV717;
 
   // Surat keluar: satu format resmi, penandatangan aktif, tanpa barcode dekoratif.
   window.v14PrintLetter=async function(id){
